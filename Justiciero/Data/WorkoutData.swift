@@ -6,10 +6,10 @@ enum Exercises {
         easier: "Sin saltar: abre una pierna cada vez mientras subes los brazos.")
     static let squats = Exercise(id: "squat", name: "Sentadillas", icon: "figure.strengthtraining.functional",
         howTo: "Pies al ancho de hombros. Baja como si te sentaras en una silla, espalda recta, rodillas en la dirección de los pies. Sube empujando con los talones.",
-        easier: "Siéntate y levántate de una silla de verdad.")
+        easier: "Baja solo hasta donde controles, con los brazos estirados al frente para equilibrarte.")
     static let pushups = Exercise(id: "pushup", name: "Flexiones", icon: "figure.strengthtraining.traditional",
         howTo: "Manos algo más anchas que los hombros, cuerpo en línea recta de cabeza a talones. Baja el pecho casi al suelo y empuja. Codos a unos 45°, no abiertos en cruz.",
-        easier: "Apoya las rodillas, o hazlas con las manos en una mesa o pared.")
+        easier: "Apoya las rodillas en el suelo.")
     static let glutebridge = Exercise(id: "bridge", name: "Puente de glúteo", icon: "figure.cooldown",
         howTo: "Tumbado boca arriba, rodillas dobladas. Eleva la cadera apretando glúteos hasta formar una línea recta hombros-rodillas. Aguanta 1 s arriba.",
         easier: "Reduce el recorrido.")
@@ -27,7 +27,7 @@ enum Exercises {
         easier: "Hazlo despacio, paso a paso.")
     static let lunges = Exercise(id: "lunge", name: "Zancadas", icon: "figure.walk",
         howTo: "Da un paso largo y baja hasta que ambas rodillas formen 90°. La rodilla trasera casi roza el suelo. Alterna piernas.",
-        easier: "Paso más corto y bajada parcial, apoyándote en una pared.")
+        easier: "Paso más corto y bajada parcial.")
     static let chairDips = Exercise(id: "dips", name: "Fondos en silla", icon: "figure.strengthtraining.traditional",
         howTo: "Manos en el borde de una silla estable (contra la pared), piernas delante. Baja doblando codos hasta 90° y sube.",
         easier: "Piernas dobladas y recorrido corto.")
@@ -60,7 +60,7 @@ enum Exercises {
         easier: "Rodada desde rodillas, muy despacio.")
     static let mobility = Exercise(id: "mobility", name: "Movilidad articular", icon: "figure.flexibility",
         howTo: "Círculos de cuello, hombros, cadera, rodillas y tobillos. 10 en cada sentido, sin forzar.",
-        easier: "Sentado en una silla.")
+        easier: "Sentado en el suelo.")
     static let hipStretch = Exercise(id: "hip", name: "Estiramiento de cadera", icon: "figure.flexibility",
         howTo: "Postura de zancada con rodilla trasera en el suelo, empuja la cadera adelante. Tiempo por lado.",
         easier: "Apoya las manos en una silla.")
@@ -99,7 +99,7 @@ enum Exercises {
         easier: "Hazlas contra la pared.")
     static let kneePushup = Exercise(id: "pushup-knee", name: "Flexiones de rodillas", icon: "figure.strengthtraining.traditional",
         howTo: "Rodillas en el suelo y línea recta de rodillas a cabeza. Baja el pecho casi al suelo con los codos a 45° y empuja.",
-        easier: "Flexiones inclinadas en una mesa.")
+        easier: "Baja muy despacio desde arriba con las rodillas apoyadas y sube como puedas.")
     static let declinePushup = Exercise(id: "pushup-decline", name: "Flexiones declinadas", icon: "figure.strengthtraining.traditional",
         howTo: "Pies sobre una silla o el sofá y manos en el suelo. Cuerpo recto, baja controlado y empuja. Trabaja más hombro y pecho alto.",
         easier: "Flexiones normales.")
@@ -141,7 +141,7 @@ enum Exercises {
         easier: "Ayúdate con las manos en los muslos.")
     static let reverseLunge = Exercise(id: "lunge-back", name: "Zancada hacia atrás", icon: "figure.walk",
         howTo: "Da un paso largo hacia atrás y baja hasta que las dos rodillas formen 90°. Vuelve empujando con el talón delantero. Es más suave para las rodillas que la zancada hacia delante.",
-        easier: "Apóyate en una pared y baja menos.")
+        easier: "Baja menos y más despacio.")
     static let jumpSquat = Exercise(id: "squat-jump", name: "Sentadilla con salto", icon: "figure.jumprope",
         howTo: "Sentadilla normal y salta hacia arriba con fuerza. Aterriza suave sobre la parte delantera del pie y baja directamente a la siguiente.",
         easier: "Sentadilla rápida subiendo de puntillas, sin saltar.")
@@ -189,7 +189,7 @@ enum Exercises {
 
     static let chinTuck = Exercise(id: "chin-tuck", name: "Barbilla atrás", icon: "person.crop.circle",
         howTo: "De pie o sentado con la espalda recta, lleva la cabeza hacia atrás como si te hicieras papada, sin bajar la mirada. Aguanta 3 segundos y suelta. Corrige la cabeza adelantada del móvil.",
-        easier: "Hazlo apoyando la nuca en la pared.")
+        easier: "Tumbado boca arriba, empujando suavemente la nuca contra el suelo.")
     static let wallAngel = Exercise(id: "wall-angel", name: "Ángeles en la pared", icon: "figure.arms.open",
         howTo: "Espalda, glúteos y cabeza pegados a la pared. Brazos en forma de W con los codos y las muñecas tocando la pared; súbelos hasta formar una Y y baja despacio sin despegarlos.",
         easier: "Sube solo hasta donde puedas sin despegar los brazos.")
@@ -200,7 +200,41 @@ enum Exercises {
         howTo: "Brazos doblados a los lados. Junta las escápulas hacia atrás y hacia abajo como si quisieras sujetar un lápiz entre ellas. Aguanta 2 segundos y suelta.",
         easier: "Menos repeticiones y más lento.")
 
+    // MARK: Solo suelo (sin ningún material)
+
+    static let pausePushup = Exercise(id: "pushup-pause", name: "Flexiones con pausa", icon: "figure.strengthtraining.traditional",
+        howTo: "Flexión normal, pero aguanta 2 segundos abajo con el pecho a un dedo del suelo, sin apoyarte, y sube con fuerza.",
+        easier: "Flexiones normales.")
+    static let floorDips = Exercise(id: "dips-floor", name: "Fondos en el suelo", icon: "figure.strengthtraining.traditional",
+        howTo: "Sentado en el suelo, manos detrás de la cadera con los dedos hacia ti y rodillas dobladas. Levanta la cadera y dobla y estira los codos. Trabaja el tríceps.",
+        easier: "Sin levantar tanto la cadera.")
+    static let proneRow = Exercise(id: "row-prone", name: "Remo boca abajo", icon: "figure.pilates",
+        howTo: "Tumbado boca abajo, brazos estirados al frente y algo levantados. Tira de los codos hacia las costillas juntando las escápulas, aguanta 1 segundo y vuelve.",
+        easier: "Con los brazos apoyados en el suelo entre repeticiones.")
+    static let proneYTW = Exercise(id: "ytw", name: "Y-T-W boca abajo", icon: "figure.pilates",
+        howTo: "Boca abajo, frente cerca del suelo. Levanta los brazos formando una Y, baja; luego una T, baja; luego una W con los codos doblados. Eso es 1 repetición.",
+        easier: "Solo la T.")
+    static let backWidow = Exercise(id: "back-widow", name: "Viuda de espalda", icon: "figure.core.training",
+        howTo: "Boca arriba con rodillas dobladas y codos doblados junto al cuerpo. Empuja los codos contra el suelo para levantar la parte alta de la espalda, aguanta 2 segundos y baja. Espalda alta y bíceps sin nada.",
+        easier: "Levanta menos y aguanta 1 segundo.")
+    static let supermanPull = Exercise(id: "superman-pull", name: "Superman con tirón", icon: "figure.pilates",
+        howTo: "En postura de superman, brazos estirados al frente. Tira de los codos hacia abajo como en una dominada, juntando las escápulas, y vuelve a estirar sin bajar el pecho.",
+        easier: "Con las piernas apoyadas.")
+    static let splitSquat = Exercise(id: "split-squat", name: "Zancada estática", icon: "figure.walk",
+        howTo: "Un pie delante y otro detrás, separados como en una zancada. Baja recto hasta que la rodilla de atrás casi toque el suelo y sube, sin mover los pies. Repeticiones por pierna.",
+        easier: "Baja solo la mitad.")
+    static let shrimpSquat = Exercise(id: "shrimp", name: "Sentadilla del patinador", icon: "figure.strengthtraining.functional",
+        howTo: "De pie sobre una pierna, dobla la otra hacia atrás. Baja con la pierna de apoyo hasta que la rodilla de atrás toque el suelo con suavidad y sube. Brazos al frente para equilibrarte. Repeticiones por pierna.",
+        easier: "Baja solo hasta donde controles.")
+    static let floorAngel = Exercise(id: "floor-angel", name: "Ángeles en el suelo", icon: "figure.arms.open",
+        howTo: "Boca arriba con las rodillas dobladas y la zona lumbar pegada al suelo. Brazos en W con codos y dorso de las manos tocando el suelo; deslízalos hasta formar una Y y vuelve despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos.")
+    static let floorChestStretch = Exercise(id: "chest-floor", name: "Estiramiento de pecho en el suelo", icon: "figure.cooldown",
+        howTo: "Boca abajo, un brazo estirado en cruz con la palma en el suelo. Gira el cuerpo hacia el otro lado, ayudándote con la otra mano, hasta notar el estiramiento en el pecho. El tiempo es por lado.",
+        easier: "Gira menos.")
+
     /// Todos los ejercicios de la biblioteca (el entrenador con IA solo puede elegir entre estos).
+    /// Ejercicios solo con el peso corporal y el suelo (el entrenador con IA solo puede elegir entre estos).
     static let library: [Exercise] = [
         jumpingJacks,
         squats,
@@ -211,16 +245,10 @@ enum Exercises {
         superman,
         climbers,
         lunges,
-        chairDips,
         burpees,
-        invertedRow,
-        bulgarian,
         hollow,
         shadowBoxing,
         sprawl,
-        breakfallBack,
-        breakfallSide,
-        roll,
         mobility,
         hipStretch,
         hamstring,
@@ -228,29 +256,14 @@ enum Exercises {
         warmJog,
         easyRun,
         strides,
-        balance,
-        precision,
-        stepUps,
         quadruped,
-        inclinePushup,
         kneePushup,
-        declinePushup,
         diamondPushup,
         archerPushup,
         pike,
-        pikeElevated,
-        towelRow,
-        rowFeetUp,
-        towelRowOneArm,
-        deadHang,
-        negativePullup,
-        assistedPullup,
-        pullup,
-        sitToStand,
         reverseLunge,
         jumpSquat,
         pauseSquat,
-        pistolBox,
         singleLegBridge,
         singleLegRDL,
         deadBug,
@@ -263,9 +276,17 @@ enum Exercises {
         slips,
         briskWalk,
         chinTuck,
-        wallAngel,
-        doorStretch,
         scapSqueeze,
+        pausePushup,
+        floorDips,
+        proneRow,
+        proneYTW,
+        backWidow,
+        supermanPull,
+        splitSquat,
+        shrimpSquat,
+        floorAngel,
+        floorChestStretch,
     ]
 }
 
@@ -278,9 +299,9 @@ extension Workout {
         notes: "5 minutos al día corrigen la postura del móvil y te hacen parecer más alto y seguro.",
         blocks: [
             WorkoutBlock(exercise: Exercises.chinTuck, sets: 2, reps: "10", seconds: nil, rest: 10),
-            WorkoutBlock(exercise: Exercises.wallAngel, sets: 2, reps: "8", seconds: nil, rest: 15),
+            WorkoutBlock(exercise: Exercises.floorAngel, sets: 2, reps: "8", seconds: nil, rest: 15),
             WorkoutBlock(exercise: Exercises.scapSqueeze, sets: 2, reps: "12", seconds: nil, rest: 10),
-            WorkoutBlock(exercise: Exercises.doorStretch, sets: 1, reps: nil, seconds: 40, rest: 0),
+            WorkoutBlock(exercise: Exercises.floorChestStretch, sets: 1, reps: nil, seconds: 30, rest: 0),
         ])
 
     static let cuevaA = Workout(

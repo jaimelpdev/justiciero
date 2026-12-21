@@ -60,7 +60,7 @@ enum Glow {
         GlowLever(id: "cintura", pillar: "fisico", title: "Baja cintura",
                   detail: "Es lo que más cambia cómo te ves. Haz todas las sesiones del plan, sigue tus calorías de Nutrición y camina a diario. Ritmo sano: 1–2 cm de cintura al mes."),
         GlowLever(id: "forma", pillar: "fisico", title: "Ensancha hombros y espalda",
-                  detail: "La forma en V se construye con empuje y tirón. Rehaz el cuestionario del plan y marca «Pecho y brazos» y «Espalda» como zonas a reforzar."),
+                  detail: "La forma en V se construye con empuje y tirón, también sin material. Rehaz el cuestionario del plan y marca «Pecho y brazos» y «Espalda» como zonas a reforzar."),
         GlowLever(id: "test", pillar: "fisico", title: "Mejora tu test físico",
                   detail: "Haz el test cada 4 semanas. Flexiones, plancha y burpees suben solas si cumples el plan."),
         GlowLever(id: "constancia", pillar: "fisico", title: "No te saltes sesiones",
@@ -93,7 +93,7 @@ enum Glow {
                                        detail: "Agua tibia y limpiador suave, una crema hidratante y protector solar SPF 30 o más, también en invierno.",
                                        minutes: 3, workout: nil)
     static let posture = HabitItem(id: "glow-postura", block: .tarde, kind: .glow, title: "Postura: 5 minutos",
-                                   detail: "Barbilla atrás, ángeles en la pared y estiramiento de pecho. Se marca sola al hacer la sesión.",
+                                   detail: "Barbilla atrás, ángeles en el suelo y estiramiento de pecho, sin material. Se marca sola al hacer la sesión.",
                                    minutes: 5, workout: "postura")
     static let skinNight = HabitItem(id: "glow-piel-pm", block: .noche, kind: .glow, title: "Piel de noche y dientes",
                                      detail: "Limpiar la cara, hidratar, cepillarte los dientes y pasar el hilo dental.",

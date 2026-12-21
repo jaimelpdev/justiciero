@@ -231,7 +231,7 @@ function plan(date = new Date()) {
   // El entreno físico del día siempre sale del plan personalizado.
   items = items.filter((i) => i.kind !== "entreno" && i.id !== "trote");
   if (!state.trainingPlan) {
-    items.push({ id: "plan", block: "tarde", kind: "entreno", title: "Crea tu plan de entreno", detail: "9 preguntas y la app te dirá qué entrenar cada día, con progresión semana a semana.", minutes: 5, workout: null });
+    items.push({ id: "plan", block: "tarde", kind: "entreno", title: "Crea tu plan de entreno", detail: "8 preguntas y la app te dirá qué entrenar cada día, con progresión semana a semana.", minutes: 5, workout: null });
   } else {
     const s = planSessionFor(date);
     if (s) items.push({ id: "plan", block: "tarde", kind: "entreno", title: s.name, detail: s.focus, minutes: s.minutes, workout: s.id });
@@ -638,9 +638,9 @@ function planBuild(a, date, kind) {
   const strengthRest = a.goal === "grasa" ? 40 : a.goal === "musculo" ? 75 : 60;
   const fastRest = a.goal === "grasa" ? 20 : 30;
   let slots = kind === "A" ? ["push", "leg", "push2", "core", "cardio", "hinge", "core2"]
-    : kind === "B" ? (a.pullupBar ? ["pullBar", "hinge", "pull", "core", "cardio", "leg", "back"] : ["pull", "hinge", "back", "core", "cardio", "leg", "core2"])
+    : kind === "B" ? ["pull", "hinge", "back", "core", "cardio", "leg", "core2"]
     : kind === "C" ? ["combat0", "cardio", "combat2", "combat1", "core", "combat3", "core2"]
-    : ["leg", "push", a.pullupBar ? "pullBar" : "pull", "hinge", "core", "cardio", "push2"];
+    : ["leg", "push", "pull", "hinge", "core", "cardio", "push2"];
   if (a.goal === "grasa" && kind !== "C") slots = [slots[0], "cardio", ...slots.slice(1).filter((s) => s !== "cardio")];
   const chosen = slots.slice(0, count);
   if (chosen.length > 2) {
@@ -649,7 +649,7 @@ function planBuild(a, date, kind) {
       [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
     }
   }
-  const emphasis = { push: "pecho", push2: "pecho", pull: "espalda", pullBar: "espalda", back: "espalda", leg: "piernas", hinge: "piernas", core: "abdomen", core2: "abdomen" };
+  const emphasis = { push: "pecho", push2: "pecho", pull: "espalda", back: "espalda", leg: "piernas", hinge: "piernas", core: "abdomen", core2: "abdomen" };
   for (const slot of chosen) {
     let move, easier = false;
     if (slot.startsWith("combat")) {
@@ -708,7 +708,7 @@ function expandWorkout(w) {
 function planProgression(a, week) {
   const block = Math.floor((planCycleWeek(Math.max(1, week)) - 1) / 4);
   const describe = (m) => (m.reps != null ? `${m.exercise.name} · ${m.reps}${m.perSide ? "/lado" : ""} rep.` : `${m.exercise.name} · ${m.seconds} s`);
-  return [["push", "Empuje"], [a.pullupBar ? "pullBar" : "pull", "Tirón"], ["leg", "Piernas"], ["hinge", "Cadera"], ["core", "Core"]].map(([slot, label]) => {
+  return [["push", "Empuje"], ["pull", "Tirón"], ["leg", "Piernas"], ["hinge", "Cadera"], ["core", "Core"]].map(([slot, label]) => {
     const moves = PLAN[slot].filter((m) => !(a.lowImpact && m.impact));
     const top = Math.min(a.level + block, moves.length - 1);
     const next = top + 1 < moves.length ? describe(moves[top + 1]) : null;
@@ -743,7 +743,7 @@ const fmt1 = (n) => Number(n).toFixed(1).replace(".", ",");
 
 function planCTA() {
   return link("#/plan-test", `<div class="tile-ico" style="background:var(--accent);color:#000">✨</div>
-    <div class="grow"><p class="title">Crea tu plan de entreno</p><p class="small muted">9 preguntas y tendrás 12 semanas a tu medida, con nutrición incluida.</p></div>`, "card hi chev row");
+    <div class="grow"><p class="title">Crea tu plan de entreno</p><p class="small muted">8 preguntas y tendrás 12 semanas a tu medida, solo con tu cuerpo y el suelo.</p></div>`, "card hi chev row");
 }
 
 function planCard() {
@@ -758,7 +758,7 @@ function planCard() {
 }
 
 let quiz = null;
-const QUIZ_STEPS = 9;
+const QUIZ_STEPS = 8;
 function quizOption(act, value, emoji, title, detail, selected) {
   return `<button class="card row quiz-opt ${selected ? "on" : ""}" data-act="${act}" data-v="${value}">
     <span class="tile-ico" style="${selected ? "background:var(--accent);color:#000" : ""}">${emoji}</span>
@@ -774,15 +774,13 @@ function viewPlanQuiz() {
   switch (step) {
     case 0: body = head("¿Cuál es tu objetivo?", PLAN.intro) + Object.entries(PLAN_GOALS).map(([k, [e, t, d]]) => quizOption("quiz-set", `goal:${k}`, e, t, d, a.goal === k)).join(""); break;
     case 1: body = head("¿Qué zonas quieres reforzar?", "Elige las que quieras: tendrán una serie extra.") + Object.entries(PLAN_FOCUS).map(([k, [e, t]]) => quizOption("quiz-focus", k, e, t, "", a.focus.includes(k))).join(""); break;
-    case 2: body = head("¿Cuántas flexiones puedes hacer seguidas?", "Con buena técnica, sin apoyar las rodillas. Sé sincero: el plan sube de nivel solo.") + PLAN_LEVELS.map((l, i) => quizOption("quiz-set", `level:${i}`, "💪", l, PLAN_LEVEL_NAMES[i], a.level === i)).join(""); break;
+    case 2: body = head("¿Cuántas flexiones puedes hacer seguidas?", "Con buena técnica, sin apoyar las rodillas. Sé sincero: el plan sube de nivel solo. Todo se hace sin material, solo con tu cuerpo y el suelo.") + PLAN_LEVELS.map((l, i) => quizOption("quiz-set", `level:${i}`, "💪", l, PLAN_LEVEL_NAMES[i], a.level === i)).join(""); break;
     case 3: body = head("¿Cuántos días a la semana?", "Contando solo el entreno físico. Las clases del Dojo y los hábitos siguen en tu plan diario.")
       + [[3, "Lunes, miércoles y viernes"], [4, "Lunes, martes, jueves y sábado"], [5, "De lunes a sábado menos el jueves"]].map(([d, t]) => quizOption("quiz-set", `days:${d}`, "📅", `${d} días`, t, a.days === d)).join(""); break;
     case 4: body = head("¿Cuánto tiempo por sesión?") + [[15, "Rápida, para días con poco tiempo"], [25, ""], [35, ""], [45, "Completa, para progresar más rápido"]].map(([m, t]) => quizOption("quiz-set", `minutes:${m}`, "⏱", `${m} minutos`, t, a.minutes === m)).join(""); break;
-    case 5: body = head("¿Tienes barra de dominadas?", "Una barra de puerta cuesta unos 20 €. Sin ella, la espalda se trabaja con remos con toalla y bajo una mesa robusta.")
-      + quizOption("quiz-set", "pullupBar:1", "🧗", "Sí, tengo barra", "", a.pullupBar) + quizOption("quiz-set", "pullupBar:0", "🧍", "No, solo mi cuerpo", "", !a.pullupBar); break;
-    case 6: body = head("¿Puedes saltar?", "Si te molestan las rodillas, vives en un piso con vecinos abajo o tienes mucho peso que perder, mejor sin impacto.")
+    case 5: body = head("¿Puedes saltar?", "Si te molestan las rodillas, vives en un piso con vecinos abajo o tienes mucho peso que perder, mejor sin impacto.")
       + quizOption("quiz-set", "lowImpact:0", "🦘", "Sí, con saltos", "", !a.lowImpact) + quizOption("quiz-set", "lowImpact:1", "🚶", "Sin impacto", "Cambia saltos y carrera por alternativas suaves", a.lowImpact); break;
-    case 7: body = head("Tus datos", "Para calcular tus calorías y tu progreso. Solo se guardan en tu móvil.")
+    case 6: body = head("Tus datos", "Para calcular tus calorías y tu progreso. Solo se guardan en tu móvil.")
       + `<div class="segmented">${[["hombre", "Hombre"], ["mujer", "Mujer"]].map(([k, l]) => `<button class="${a.sex === k ? "on" : ""}" data-act="quiz-set" data-v="sex:${k}">${l}</button>`).join("")}</div>
       <div class="card">${num("age", "Edad (años)", 14, 80, 1)}${num("heightCm", "Altura (cm)", 140, 215, 1)}${num("weightKg", "Peso (kg)", 40, 200, 0.5)}${num("targetKg", "Peso objetivo (kg)", 40, 200, 0.5)}</div>`; break;
     default: {
@@ -927,7 +925,6 @@ const GROQ_BASE = "https://api.groq.com/openai/v1";
 const GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile";
 const GROQ_KEY = "justiciero.groq.key", GROQ_MODEL = "justiciero.groq.model";
 const IMPACT_IDS = ["jacks", "burpee", "skaters", "squat-jump", "sprawl", "precision"];
-const BAR_IDS = ["hang", "pullup-negative", "pullup-assisted", "pullup"];
 const COACH_REQUESTS = [
   ["Estoy cansado", "Hoy estoy cansado o he dormido mal: baja el volumen y la intensidad, pero que siga siendo útil."],
   ["Poco tiempo", "Hoy solo tengo unos 15 minutos: haz una versión corta e intensa."],
@@ -940,10 +937,10 @@ const groqModel = () => { try { return localStorage.getItem(GROQ_MODEL) || GROQ_
 let coach = { loading: false, error: null };
 
 function coachMessages(w, a, request) {
-  const library = EXERCISES.filter((e) => !(a.lowImpact && IMPACT_IDS.includes(e.id)) && (a.pullupBar || !BAR_IDS.includes(e.id)))
+  const library = EXERCISES.filter((e) => !(a.lowImpact && IMPACT_IDS.includes(e.id)))
     .map((e) => `${e.id}: ${e.name}`).join("\n");
   const sessionText = w.blocks.map((b) => `- ${b.exercise.id} (${b.exercise.name}): ${b.sets} series de ${b.reps != null ? `${b.reps} repeticiones` : `${b.seconds || 0} s`}, descanso ${b.rest} s`).join("\n");
-  const system = 'Eres un entrenador personal prudente que adapta sesiones de entrenamiento en casa con el peso corporal. '
+  const system = 'Eres un entrenador personal prudente que adapta sesiones de entrenamiento en casa solo con el peso corporal y el suelo, sin ningún material (ni sillas, ni mesas, ni toallas, ni barras). '
     + 'Respondes SOLO con JSON válido con esta forma: '
     + '{"title": "nombre corto de la sesión", "notes": "1 a 3 frases en español explicando el cambio", '
     + '"blocks": [{"id": "id del ejercicio", "sets": 3, "reps": "10" o null, "seconds": 30 o null, "rest": 60}]}. '
@@ -952,7 +949,7 @@ function coachMessages(w, a, request) {
     + 'Si la persona menciona dolor o una molestia, evita cargar esa zona y en notes recomiéndale parar si duele y consultar a un profesional si persiste. '
     + 'No inventes ejercicios, no des consejos médicos y escribe en español de España.';
   const user = `Perfil: nivel ${PLAN_LEVEL_NAMES[a.level].toLowerCase()}, objetivo ${PLAN_GOALS[a.goal][1].toLowerCase()}, `
-    + `${a.lowImpact ? "sin saltos ni impacto" : "puede saltar"}, ${a.pullupBar ? "tiene barra de dominadas" : "sin barra de dominadas"}.\n`
+    + `${a.lowImpact ? "sin saltos ni impacto" : "puede saltar"}, entrena en casa sin ningún material.\n`
     + `Sesión de hoy (${w.name}, unos ${w.minutes} minutos):\n${sessionText}\nPetición: ${request}\nEjercicios disponibles (id: nombre):\n${library}`;
   return [{ role: "system", content: system }, { role: "user", content: user }];
 }
@@ -988,7 +985,7 @@ function validateAI(json, a) {
   const blocks = [];
   for (const item of json.blocks.slice(0, 12)) {
     const id = item && item.id;
-    if (!known.has(id) || (a.lowImpact && IMPACT_IDS.includes(id)) || (!a.pullupBar && BAR_IDS.includes(id))) continue;
+    if (!known.has(id) || (a.lowImpact && IMPACT_IDS.includes(id))) continue;
     let reps = typeof item.reps === "number" ? String(item.reps) : typeof item.reps === "string" && item.reps.trim() ? item.reps.slice(0, 15) : null;
     const seconds = item.seconds != null && Number.isFinite(Number(item.seconds)) ? clamp(item.seconds, 5, 3600, 30) : null;
     if (reps == null && seconds == null) continue;

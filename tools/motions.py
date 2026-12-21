@@ -118,7 +118,7 @@ def lunge(x=50, depth=1.0, back=True):
                 ("t", (x + 16, FLOOR), KNEE_FWD), ("t", (x - 22, FLOOR - 2), KNEE_FWD))
 
 
-motion("lunge", 2.4, ["lunge", "lunge-back"], [stand(), grounded(lunge())])
+motion("lunge", 2.4, ["lunge", "lunge-back", "split-squat"], [stand(), grounded(lunge())])
 
 
 def bulgarian(depth):
@@ -235,7 +235,7 @@ def chin(back):
 
 
 motion("chin-tuck", 3.0, ["chin-tuck"], [chin(0), chin(1)])
-motion("wall-angel", 3.6, ["wall-angel"], [front(arm=80, elbow=80), front(arm=165, elbow=10)], props=(50, 8, 50, 92))
+motion("wall-angel", 3.6, ["wall-angel", "floor-angel"], [front(arm=80, elbow=80), front(arm=165, elbow=10)])
 motion("door-stretch", 4.0, ["door-stretch"], [stand(arms=(-80, 0), farms=(-84, -4)), stand(x=53, arms=(-80, 0), farms=(-84, -4))],
        props=(38, 18, 38, 92))
 motion("scap-squeeze", 2.4, ["scap-squeeze"], [stand(arms=(10, 90)), stand(arms=(-25, 75))])
@@ -316,7 +316,7 @@ def knee_plank(height):
     return p
 
 
-motion("pushup", 2.0, ["pushup", "pushup-diamond", "pushup-archer"], [plank_line(27), plank_line(9)])
+motion("pushup", 2.0, ["pushup", "pushup-diamond", "pushup-archer", "pushup-pause"], [plank_line(27), plank_line(9)])
 motion("pushup-knee", 2.0, ["pushup-knee"], [knee_plank(27), knee_plank(9)])
 
 TABLE_Y = 62
@@ -489,6 +489,45 @@ def superman(up):
 
 
 motion("superman", 2.4, ["superman"], [superman(0), superman(1)])
+
+
+def prone(up=0.5, pull=0.0, legs_up=0.0):
+    """Boca abajo con el pecho algo levantado; pull = 1 lleva los codos hacia las costillas."""
+    arms = ("a", 100 - 200 * pull, 95 + 0 * pull) if pull else ("a", 100 + 15 * up, 100 + 15 * up)
+    p = pose((46, FLOOR - 3), 92 + 6 * up, arms, arms, ("a", -90 + 8 * legs_up, -90 + 10 * legs_up),
+             ("a", -92 + 8 * legs_up, -92 + 10 * legs_up), head=92 + 8 * up)
+    return grounded(p, HIP, 44)
+
+
+motion("row-prone", 2.2, ["row-prone"], [prone(0.6), prone(0.6, pull=1)])
+motion("ytw", 3.0, ["ytw"], [prone(0.2), prone(1.0), prone(0.2), prone(0.6, pull=1)])
+motion("superman-pull", 2.2, ["superman-pull"], [prone(0.8, legs_up=1), prone(0.8, pull=1, legs_up=1)])
+motion("chest-floor", 4.0, ["chest-floor"], [prone(0.0), prone(0.3)])
+
+
+def floor_dips(up):
+    hip = (44, 86 - 12 * up)
+    return pose(hip, -168, ("t", (32, FLOOR), ELBOW_BACK), ("t", (31, FLOOR), ELBOW_BACK),
+                ("t", (72, FLOOR), KNEE_BACK), ("t", (71, FLOOR), KNEE_BACK), head=-175)
+
+
+motion("dips-floor", 2.2, ["dips-floor"], [floor_dips(0.1), floor_dips(1)])
+
+
+def widow(up):
+    hip = (42, FLOOR - 3)
+    return pose(hip, 90 + 14 * up, ("a", -20, 170), ("a", -24, 166), ("t", (22, FLOOR), KNEE_BACK), ("t", (23, FLOOR), KNEE_BACK), head=90 + 18 * up)
+
+
+motion("back-widow", 2.4, ["back-widow"], [grounded(widow(0), HIP, 42), grounded(widow(1), HIP, 42)])
+
+
+def shrimp(depth):
+    hip = (46 - 6 * depth, 56 + 20 * depth)
+    return pose(hip, 180 - 32 * depth, ("a", 90, 90), ("a", 85, 85), ("t", (52, FLOOR), KNEE_FWD), ("a", -15 - 20 * depth, -100))
+
+
+motion("shrimp", 2.8, ["shrimp"], [shrimp(0), shrimp(1)])
 
 # --- Tirón ---
 

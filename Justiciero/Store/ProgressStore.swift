@@ -652,7 +652,7 @@ final class ProgressStore: ObservableObject {
         items.removeAll { $0.kind == .entreno || $0.id == "trote" }
         if state.trainingPlan == nil {
             items.append(HabitItem(id: "plan", block: .tarde, kind: .entreno, title: "Crea tu plan de entreno",
-                                   detail: "9 preguntas y la app te dirá qué entrenar cada día, con progresión semana a semana.",
+                                   detail: "8 preguntas y la app te dirá qué entrenar cada día, con progresión semana a semana.",
                                    minutes: 5, workout: nil))
         } else if let session = planSession(on: date) {
             items.append(HabitItem(id: "plan", block: .tarde, kind: .entreno, title: session.name,

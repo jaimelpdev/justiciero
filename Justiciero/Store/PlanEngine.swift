@@ -152,11 +152,9 @@ enum PlanEngine {
         var slots: [String]
         switch kind {
         case "A": slots = ["push", "leg", "push2", "core", "cardio", "hinge", "core2"]
-        case "B": slots = a.pullupBar
-            ? ["pullBar", "hinge", "pull", "core", "cardio", "leg", "back"]
-            : ["pull", "hinge", "back", "core", "cardio", "leg", "core2"]
+        case "B": slots = ["pull", "hinge", "back", "core", "cardio", "leg", "core2"]
         case "C": slots = ["combat0", "cardio", "combat2", "combat1", "core", "combat3", "core2"]
-        default: slots = ["leg", "push", a.pullupBar ? "pullBar" : "pull", "hinge", "core", "cardio", "push2"]
+        default: slots = ["leg", "push", "pull", "hinge", "core", "cardio", "push2"]
         }
         // Para perder grasa, el cardio entra siempre aunque la sesión sea corta.
         if a.goal == .grasa, kind != "C", let i = slots.firstIndex(of: "cardio") {
@@ -266,7 +264,7 @@ enum PlanEngine {
     /// Ejercicio actual y siguiente de cada patrón de movimiento.
     static func progression(_ a: PlanAnswers, week: Int) -> [Step] {
         let block = (cycleWeek(max(1, week)) - 1) / 4
-        let rows = [("push", "Empuje"), (a.pullupBar ? "pullBar" : "pull", "Tirón"), ("leg", "Piernas"), ("hinge", "Cadera"), ("core", "Core")]
+        let rows = [("push", "Empuje"), ("pull", "Tirón"), ("leg", "Piernas"), ("hinge", "Cadera"), ("core", "Core")]
         return rows.map { row in
             let (slot, label) = row
             let moves = ladder(slot).filter { !(a.lowImpact && $0.impact) }
@@ -287,7 +285,6 @@ enum PlanEngine {
         case "push": PlanData.push
         case "push2": PlanData.push2
         case "pull": PlanData.pull
-        case "pullBar": PlanData.pullBar
         case "back": PlanData.back
         case "leg": PlanData.leg
         case "hinge": PlanData.hinge
@@ -316,7 +313,7 @@ enum PlanEngine {
     private static func emphasized(_ slot: String, _ focus: Set<PlanFocus>) -> Bool {
         switch slot {
         case "push", "push2": focus.contains(.pecho)
-        case "pull", "pullBar", "back": focus.contains(.espalda)
+        case "pull", "back": focus.contains(.espalda)
         case "leg", "hinge": focus.contains(.piernas)
         case "core", "core2": focus.contains(.abdomen)
         default: focus.contains(.resistencia)

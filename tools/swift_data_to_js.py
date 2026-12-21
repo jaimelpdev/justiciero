@@ -162,7 +162,7 @@ def main():
         "const REBOOT = (() => {" + convert_literals(extract_statics(body_of(reboot, "enum Reboot")))
         + "\n  return { intro, professional, urgeIntro, urgeSteps, distractions, barriers, daily, week, length };\n})();",
         "const PLAN = (() => {" + exercises + convert_literals(extract_statics(body_of(plan, "enum PlanData")))
-        + "\n  return { intro, blocks, blockNotes, deloadNote, push, push2, pull, pullBar, back, leg, hinge, core, core2, cardio, combat,"
+        + "\n  return { intro, blocks, blockNotes, deloadNote, push, push2, pull, back, leg, hinge, core, core2, cardio, combat,"
         + " nutritionIntro, nutritionWarning, plate, sampleDay, nutritionTips, ex: { mobility, briskWalk, easyRun, warmJog, strides } };\n})();",
         "const EXERCISES = (() => {" + exercises + "\n  return library;\n})();",
         f"const MOTIONS = {module(motions, 'enum MotionData')};",

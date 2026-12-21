@@ -4,7 +4,8 @@ import Foundation
 /// y guía de nutrición. La lógica que monta las sesiones está en Store/PlanEngine.swift
 /// (y su copia en web/app.js).
 enum PlanData {
-    static let intro = "Responde unas preguntas y la app te monta un programa de 12 semanas a tu medida: qué entrenar cada día, cuántas series y repeticiones, y cuándo subir de nivel. Como las apps de entreno personalizadas, pero orientado a lo que necesita un protector: fuerza, resistencia, combate y saber caer."
+    /// Todo el plan se hace solo con tu cuerpo y el suelo: ni sillas, ni mesas, ni toallas, ni barras.
+    static let intro = "Responde unas preguntas y la app te monta un programa de 12 semanas a tu medida: qué entrenar cada día, cuántas series y repeticiones, y cuándo subir de nivel, solo con tu cuerpo y el suelo. Como las apps de entreno personalizadas, pero orientado a lo que necesita un protector: fuerza, resistencia, combate y saber caer."
 
     /// Bloques del programa: cada 4 semanas subes un escalón en cada ejercicio. La 4.ª semana de cada bloque es de descarga.
     static let blocks: [String] = ["Base", "Construcción", "Rendimiento"]
@@ -21,42 +22,31 @@ enum PlanData {
 
     /// Empuje principal: pecho, hombros y tríceps.
     static let push: [PlanMove] = [
-        PlanMove(exercise: Exercises.inclinePushup, reps: 10, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.kneePushup, reps: 10, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.kneePushup, reps: 8, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.kneePushup, reps: 12, seconds: nil, perSide: false, impact: false),
         PlanMove(exercise: Exercises.pushups, reps: 8, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.declinePushup, reps: 8, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.pausePushup, reps: 6, seconds: nil, perSide: false, impact: false),
         PlanMove(exercise: Exercises.diamondPushup, reps: 8, seconds: nil, perSide: false, impact: false),
         PlanMove(exercise: Exercises.archerPushup, reps: 5, seconds: nil, perSide: true, impact: false),
     ]
 
     /// Empuje secundario: hombros y tríceps.
     static let push2: [PlanMove] = [
-        PlanMove(exercise: Exercises.chairDips, reps: 8, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.chairDips, reps: 12, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.floorDips, reps: 10, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.floorDips, reps: 15, seconds: nil, perSide: false, impact: false),
         PlanMove(exercise: Exercises.pike, reps: 6, seconds: nil, perSide: false, impact: false),
         PlanMove(exercise: Exercises.pike, reps: 10, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.pikeElevated, reps: 6, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.pikeElevated, reps: 10, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.pike, reps: 14, seconds: nil, perSide: false, impact: false),
     ]
 
-    /// Tirón sin barra: espalda y bíceps.
+    /// Tirón solo con el suelo: espalda y bíceps.
     static let pull: [PlanMove] = [
-        PlanMove(exercise: Exercises.towelRow, reps: 10, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.towelRow, reps: 15, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.invertedRow, reps: 8, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.invertedRow, reps: 12, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.rowFeetUp, reps: 8, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.towelRowOneArm, reps: 8, seconds: nil, perSide: true, impact: false),
-    ]
-
-    /// Tirón con barra de dominadas.
-    static let pullBar: [PlanMove] = [
-        PlanMove(exercise: Exercises.deadHang, reps: nil, seconds: 20, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.negativePullup, reps: 3, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.negativePullup, reps: 5, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.assistedPullup, reps: 6, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.pullup, reps: 3, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.pullup, reps: 6, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.proneRow, reps: 12, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.proneYTW, reps: 6, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.backWidow, reps: 10, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.supermanPull, reps: 10, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.backWidow, reps: 15, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.supermanPull, reps: 15, seconds: nil, perSide: false, impact: false),
     ]
 
     /// Espalda baja y postura.
@@ -68,13 +58,13 @@ enum PlanData {
 
     /// Piernas: cuádriceps y glúteos.
     static let leg: [PlanMove] = [
-        PlanMove(exercise: Exercises.sitToStand, reps: 12, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.squats, reps: 15, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.squats, reps: 12, seconds: nil, perSide: false, impact: false),
+        PlanMove(exercise: Exercises.squats, reps: 18, seconds: nil, perSide: false, impact: false),
         PlanMove(exercise: Exercises.reverseLunge, reps: 10, seconds: nil, perSide: true, impact: false),
-        PlanMove(exercise: Exercises.bulgarian, reps: 10, seconds: nil, perSide: true, impact: false),
+        PlanMove(exercise: Exercises.splitSquat, reps: 10, seconds: nil, perSide: true, impact: false),
         PlanMove(exercise: Exercises.jumpSquat, reps: 12, seconds: nil, perSide: false, impact: true),
         PlanMove(exercise: Exercises.pauseSquat, reps: 12, seconds: nil, perSide: false, impact: false),
-        PlanMove(exercise: Exercises.pistolBox, reps: 6, seconds: nil, perSide: true, impact: false),
+        PlanMove(exercise: Exercises.shrimpSquat, reps: 5, seconds: nil, perSide: true, impact: false),
     ]
 
     /// Cadera: glúteos e isquios (la cadena que te hace rápido y potente).

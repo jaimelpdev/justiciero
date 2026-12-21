@@ -49,7 +49,6 @@ enum GroqCoach {
     private static let base = "https://api.groq.com/openai/v1"
 
     static let impactIDs: Set<String> = ["jacks", "burpee", "skaters", "squat-jump", "sprawl", "precision"]
-    static let barIDs: Set<String> = ["hang", "pullup-negative", "pullup-assisted", "pullup"]
 
     enum CoachError: LocalizedError {
         case http(Int, String)
@@ -79,14 +78,14 @@ enum GroqCoach {
 
     private static func prompt(workout: Workout, answers: PlanAnswers, request: String) -> [[String: String]] {
         let library = Exercises.library
-            .filter { !(answers.lowImpact && impactIDs.contains($0.id)) && (answers.pullupBar || !barIDs.contains($0.id)) }
+            .filter { !(answers.lowImpact && impactIDs.contains($0.id)) }
             .map { "\($0.id): \($0.name)" }
             .joined(separator: "\n")
         let session = workout.blocks.map { b in
             "- \(b.exercise.id) (\(b.exercise.name)): \(b.sets) series de \(b.reps.map { "\($0) repeticiones" } ?? "\(b.seconds ?? 0) s"), descanso \(b.rest) s"
         }.joined(separator: "\n")
         let system = """
-        Eres un entrenador personal prudente que adapta sesiones de entrenamiento en casa con el peso corporal. \
+        Eres un entrenador personal prudente que adapta sesiones de entrenamiento en casa solo con el peso corporal y el suelo, sin ningún material (ni sillas, ni mesas, ni toallas, ni barras). \
         Respondes SOLO con JSON válido con esta forma: \
         {"title": "nombre corto de la sesión", "notes": "1 a 3 frases en español explicando el cambio", \
         "blocks": [{"id": "id del ejercicio", "sets": 3, "reps": "10" o null, "seconds": 30 o null, "rest": 60}]}. \
@@ -97,7 +96,7 @@ enum GroqCoach {
         """
         let user = """
         Perfil: nivel \(PlanAnswers.levelNames[answers.level].lowercased()), objetivo \(answers.goal.label.lowercased()), \
-        \(answers.lowImpact ? "sin saltos ni impacto" : "puede saltar"), \(answers.pullupBar ? "tiene barra de dominadas" : "sin barra de dominadas").
+        \(answers.lowImpact ? "sin saltos ni impacto" : "puede saltar"), entrena en casa sin ningún material.
         Sesión de hoy (\(workout.name), unos \(workout.minutes) minutos):
         \(session)
         Petición: \(request)
@@ -162,7 +161,7 @@ enum GroqCoach {
         var blocks: [AIBlock] = []
         for item in raw.prefix(12) {
             guard let id = item["id"] as? String, known.contains(id),
-                  !(answers.lowImpact && impactIDs.contains(id)), answers.pullupBar || !barIDs.contains(id) else { continue }
+                  !(answers.lowImpact && impactIDs.contains(id)) else { continue }
             let sets = min(6, max(1, (item["sets"] as? NSNumber)?.intValue ?? 1))
             let rest = min(180, max(0, (item["rest"] as? NSNumber)?.intValue ?? 30))
             var reps: String?
