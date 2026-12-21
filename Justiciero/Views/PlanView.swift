@@ -9,7 +9,7 @@ struct PlanQuizView: View {
     @State private var answers: PlanAnswers
     @State private var step = 0
 
-    private let steps = 9
+    private let steps = 8
 
     init(initial: PlanAnswers? = nil) {
         _answers = State(initialValue: initial ?? PlanAnswers())
@@ -64,7 +64,7 @@ struct PlanQuizView: View {
                 }
             }
         case 2:
-            title("¿Cuántas flexiones puedes hacer seguidas?", "Con buena técnica, sin apoyar las rodillas. Sé sincero: el plan sube de nivel solo.")
+            title("¿Cuántas flexiones puedes hacer seguidas?", "Con buena técnica, sin apoyar las rodillas. Sé sincero: el plan sube de nivel solo. Todo se hace sin material, solo con tu cuerpo y el suelo.")
             ForEach(PlanAnswers.levels.indices, id: \.self) { i in
                 option(PlanAnswers.levels[i], PlanAnswers.levelNames[i], icon: "figure.strengthtraining.traditional", selected: answers.level == i) { answers.level = i }
             }
@@ -81,14 +81,10 @@ struct PlanQuizView: View {
                        icon: "clock", selected: answers.minutes == minutes) { answers.minutes = minutes }
             }
         case 5:
-            title("¿Tienes barra de dominadas?", "Una barra de puerta cuesta unos 20 €. Sin ella, la espalda se trabaja con remos con toalla y bajo una mesa robusta.")
-            option("Sí, tengo barra", nil, icon: "figure.climbing", selected: answers.pullupBar) { answers.pullupBar = true }
-            option("No, solo mi cuerpo", nil, icon: "figure.stand", selected: !answers.pullupBar) { answers.pullupBar = false }
-        case 6:
             title("¿Puedes saltar?", "Si te molestan las rodillas, vives en un piso con vecinos abajo o tienes mucho peso que perder, mejor sin impacto.")
             option("Sí, con saltos", nil, icon: "figure.jumprope", selected: !answers.lowImpact) { answers.lowImpact = false }
             option("Sin impacto", "Cambia saltos y carrera por alternativas suaves", icon: "figure.walk", selected: answers.lowImpact) { answers.lowImpact = true }
-        case 7:
+        case 6:
             title("Tus datos", "Para calcular tus calorías y tu progreso. Solo se guardan en tu móvil.")
             VStack(spacing: 12) {
                 Picker("Sexo", selection: $answers.sex) {
@@ -183,7 +179,7 @@ struct PlanCTA: View {
                 .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Crea tu plan de entreno").font(.headline)
-                Text("9 preguntas y tendrás 12 semanas a tu medida, con nutrición incluida.")
+                Text("8 preguntas y tendrás 12 semanas a tu medida, solo con tu cuerpo y el suelo.")
                     .font(.caption)
                     .foregroundStyle(Theme.muted)
             }
@@ -317,6 +313,7 @@ struct PlanView: View {
                     .buttonStyle(PrimaryButtonStyle(color: Theme.success))
                 }
 
+                LevelSuggestionBanner()
                 ProgressionCard(answers: answers, week: week)
                 HStack(spacing: 10) {
                     Button { store.adjustLevel(-1) } label: {

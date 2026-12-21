@@ -1,7 +1,7 @@
 import Foundation
 
 extension SkillModule {
-    static let all: [SkillModule] = [ley, auxilios, fortaleza, reinicio, desescalada, defensa, intervencion, observacion, ciudad, mentalidad, caminos, ciber]
+    static let all: [SkillModule] = [ley, auxilios, fortaleza, reinicio, glow, desescalada, defensa, intervencion, observacion, ciudad, mentalidad, caminos, ciber]
 
     // MARK: Ley
 
@@ -682,7 +682,7 @@ extension SkillModule {
                 .steps([
                     "En el iPhone: **Ajustes › Tiempo de uso › Restricciones de contenido y privacidad** › actívalo › **Restricciones de contenido › Contenido web › Limitar sitios web para adultos**.",
                     "Que el código de Tiempo de uso lo ponga **otra persona** (tu pareja, alguien de confianza). Si lo sabes tú, lo quitarás en un mal momento.",
-                    "**El móvil duerme fuera del dormitorio.** Un despertador barato soluciona la excusa.",
+                    "**El móvil por la noche solo como despertador.** Ajustes › Tiempo de uso › Tiempo de inactividad (por ejemplo, de 23:00 a 7:00) con «Bloquear en tiempo de inactividad»: las alarmas y las llamadas siguen funcionando. Déjalo lejos de la cama.",
                     "Deja de seguir las cuentas que te llevan al contenido y limpia el historial y los favoritos.",
                     "Llena tus horas de riesgo: si es por la noche, ten preparado un libro, una ducha o estiramientos.",
                 ]),
@@ -709,6 +709,92 @@ extension SkillModule {
                 .paragraph("**Con tu pareja**: no estás obligado a contárselo, pero muchas personas sienten un gran alivio al hacerlo y ganan una aliada. Cuéntalo como lo que es: un hábito que quieres dejar porque te hace sentir mal. Algunas personas notan que, al dejarlo, mejoran el deseo y la conexión en pareja."),
                 .paragraph("**Cuándo pedir ayuda profesional**: si llevas tiempo intentándolo y no puedes, si te genera mucha angustia o problemas con tu pareja o tu trabajo. La OMS reconoce el **trastorno por comportamiento sexual compulsivo** y tiene tratamiento: un psicólogo o un sexólogo pueden ayudarte. Empieza por tu médico de cabecera."),
                 .tip("Pedir ayuda es exactamente lo que haría alguien fuerte. Batman tenía a Alfred."),
+            ]),
+        ])
+    static let glow = SkillModule(
+        id: "glow", title: "Glow up con cabeza", icon: "sparkles", colorName: "orange",
+        intro: "Mejorar tu imagen de verdad: lo que se puede cambiar, cómo hacerlo sin gastar mucho y cómo compararte contigo mismo sin obsesionarte.",
+        lessons: [
+            Lesson(id: "gu-1", title: "Qué es un glow up de verdad", minutes: 5, blocks: [
+                .paragraph("Un glow up no es cambiar de cara: es sacar **la mejor versión de la cara y el cuerpo que ya tienes**. Y casi todo lo que más se nota depende de ti."),
+                .bullets([
+                    "**Lo que más cambia cómo te ven**: bajar grasa (sobre todo cintura y cara), ganar hombros y espalda, la postura, el pelo y la barba, la piel, la ropa de tu talla y cómo te mueves.",
+                    "**Lo que no cambia**: tus huesos y tu altura. No pierdas tiempo ni dinero en eso.",
+                    "**Los tiempos reales**: en 1 mes se nota la piel y el pelo; en 3 meses, el cuerpo y la postura; en 6–12 meses, el cambio completo.",
+                ]),
+                .tip("La foto mensual es tu juez, no el espejo de cada día. Los cambios diarios no se ven; los mensuales, sí."),
+            ]),
+            Lesson(id: "gu-2", title: "Piel: la rutina de 3 pasos", minutes: 5, blocks: [
+                .steps([
+                    "**Limpiar** mañana y noche con agua tibia y un limpiador suave (nada de jabón de manos ni agua muy caliente).",
+                    "**Hidratar** con una crema sencilla. Piel grasa: gel o crema ligera. Piel seca: crema más densa.",
+                    "**Protector solar SPF 30 o más** cada mañana, también en invierno y en Mallorca más aún. Es lo que más frena manchas y arrugas.",
+                ]),
+                .bullets([
+                    "No toques ni revientes los granos: dejan marca.",
+                    "Cambia la funda de la almohada cada semana y limpia la pantalla del móvil.",
+                    "Agua, sueño y menos ultraprocesados también se notan en la piel.",
+                ]),
+                .warning("Si tienes acné que no mejora en 2–3 meses, pide cita con tu médico de cabecera: te puede derivar al dermatólogo gratis. Hay tratamientos que funcionan."),
+            ]),
+            Lesson(id: "gu-3", title: "Pelo, barba y detalles", minutes: 5, blocks: [
+                .bullets([
+                    "**Corte**: pide al barbero un corte que favorezca tu cara y que sepas peinar tú. Repásalo cada 3–5 semanas.",
+                    "**Barba**: o bien definida (cuello y mejillas con líneas limpias) o afeitado limpio. La barba a medias es lo que peor queda.",
+                    "**Cejas**: solo quita los pelos sueltos del entrecejo. Nada de depilarlas finas.",
+                    "**Olor**: ducha diaria, desodorante y ropa limpia. Un perfume suave, poca cantidad.",
+                    "**Manos**: uñas cortas y limpias. Se ve más de lo que crees.",
+                ]),
+                .tip("Haz una foto al salir del barbero cuando te guste el corte y enséñasela la próxima vez."),
+            ]),
+            Lesson(id: "gu-4", title: "Postura y presencia", minutes: 5, blocks: [
+                .paragraph("La postura cambia tu imagen en un segundo y también cómo te sientes. Los estudios sobre lenguaje corporal muestran que la gente juzga confianza y competencia en los primeros segundos."),
+                .steps([
+                    "**Cabeza**: barbilla atrás, no adelantada hacia el móvil.",
+                    "**Hombros**: abajo y atrás, sin forzar.",
+                    "**Pecho**: abierto. **Pies**: al ancho de caderas, firmes.",
+                    "**Mirada**: al frente y a los ojos cuando hablas. **Voz**: despacio y desde el pecho.",
+                ]),
+                .tip("La sesión de Postura del plan diario (5 minutos) es la forma más rápida de corregirlo. En 4 semanas se nota en las fotos de perfil."),
+            ]),
+            Lesson(id: "gu-5", title: "Estilo sin gastar mucho", minutes: 6, blocks: [
+                .paragraph("La regla de oro: **la talla importa más que la marca**. Una camiseta barata que te queda bien gana a una cara que te queda grande."),
+                .bullets([
+                    "**Camisetas**: la costura del hombro en tu hombro y el largo hasta la mitad de la bragueta.",
+                    "**Pantalones**: rectos o ligeramente pitillo, sin arrugas acumuladas en el tobillo.",
+                    "**Colores**: negro, gris, blanco, azul marino y verde oliva combinan entre sí. Un estilo oscuro y sobrio te pega y es fácil.",
+                    "**Básicos**: 5 camisetas lisas, 2 sudaderas o jerséis, 2 pantalones, una chaqueta, unas zapatillas blancas limpias y unas oscuras.",
+                    "**Zapatillas limpias** siempre. Es de lo primero que se ve.",
+                ]),
+                .tip("Antes de comprar nada, prueba lo que ya tienes y quédate solo con lo que te queda bien. Dona el resto."),
+            ]),
+            Lesson(id: "gu-6", title: "Cuerpo: cintura y forma en V", minutes: 5, blocks: [
+                .paragraph("Las dos medidas que más cambian tu físico son la **cintura respecto a tu altura** y la **relación entre hombros y cintura** (forma en V)."),
+                .bullets([
+                    "**Cintura/altura**: por debajo de 0,5 es saludable. Se baja con el plan de entreno, las calorías de Nutrición y caminar.",
+                    "**Hombros/cintura**: cuanto más alto, más forma en V. Se sube ganando hombros y espalda (empuje y tirón) y bajando cintura.",
+                    "**Ritmo sano**: 0,5 kg de grasa a la semana como mucho, o 1–2 cm de cintura al mes.",
+                    "**Proteína** en cada comida y **sueño**: sin eso, el músculo no crece.",
+                ]),
+                .warning("Nada de esteroides, quemagrasas ni dietas extremas. Te pueden hacer mucho daño y el cambio no dura."),
+            ]),
+            Lesson(id: "gu-7", title: "Mitos del looksmaxxing", minutes: 4, blocks: [
+                .paragraph("En redes hay muchos consejos para «mejorar la cara». Casi todos son falsos o peligrosos:"),
+                .bullets([
+                    "**Golpearse la cara (bone smashing)**: no cambia los huesos, solo provoca lesiones.",
+                    "**Mewing para cambiar la mandíbula**: en adultos no hay pruebas de que cambie la forma del hueso. La buena postura de la lengua y el cuello sí ayuda a la postura.",
+                    "**Puntuaciones de belleza de apps y foros**: no son fiables y empeoran la autoestima. Compárate solo contigo.",
+                    "**Lo que sí funciona**: bajar grasa (la mandíbula se marca sola), dormir, la piel, el pelo y la postura.",
+                ]),
+            ]),
+            Lesson(id: "gu-8", title: "Compararte sin obsesionarte", minutes: 4, blocks: [
+                .bullets([
+                    "**Fotos una vez al mes**, nunca cada día. Los cambios diarios no se ven y solo generan ansiedad.",
+                    "**Mismas condiciones** siempre: luz, hora, ropa y distancia. Si no, comparas la luz, no tu cuerpo.",
+                    "**Celebra el proceso**: cumplir tu plan es un éxito aunque la foto de este mes no lo muestre todavía.",
+                    "**Deja de seguir** cuentas que te hacen sentir peor con tu cuerpo.",
+                ]),
+                .warning("Si tu aspecto te obsesiona, evitas salir por cómo te ves o pasas mucho tiempo mirándote, háblalo con tu médico o un psicólogo. Se llama trastorno dismórfico corporal y tiene tratamiento."),
             ]),
         ])
 }

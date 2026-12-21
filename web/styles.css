@@ -245,7 +245,7 @@ p { margin: 0; }
 /* Formularios */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 0.85rem; color: var(--muted); }
-input[type="text"], input[type="tel"], input[type="number"], textarea, select {
+input:not([type]), input[type="text"], input[type="password"], input[type="tel"], input[type="number"], textarea, select {
   width: 100%;
   background: var(--card-hi);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -346,3 +346,24 @@ svg.motion line.floor { stroke: rgba(255, 255, 255, 0.2); stroke-width: 1; }
 svg.motion line.prop { stroke: #888; stroke-width: 2.5; }
 svg.motion circle { fill: var(--accent); }
 .motion-empty { display: flex; align-items: center; justify-content: center; font-size: 2.4rem; background: var(--card-hi); border-radius: 14px; flex: none; }
+.ring { width: 104px; height: 104px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--card) 0); }
+.ring > div { width: 82px; height: 82px; border-radius: 50%; background: var(--card-hi); display: grid; place-items: center; align-content: center; }
+.ring strong { font-size: 2rem; line-height: 1; }
+.ring span { font-size: 0.7rem; color: var(--muted); }
+img.thumb, .thumb.photo-empty { width: 80px; height: 106px; object-fit: cover; border-radius: 10px; flex: none; }
+img.cmp, .cmp.photo-empty { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; }
+.photo-empty { display: flex; align-items: center; justify-content: center; background: var(--card-hi); color: var(--muted); font-size: 0.75rem; }
+.compare-slider { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 14px; }
+.compare-slider img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.compare-slider img.before { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+.compare-slider .divider { position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; background: var(--accent); }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.bars { display: flex; gap: 6px; align-items: flex-end; height: 110px; }
+.barcol { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
+.barcol div { width: 100%; min-height: 3px; background: var(--accent); border-radius: 6px 6px 2px 2px; }
+.barcol span { font-size: 0.65rem; color: var(--muted); }
+textarea { width: 100%; }
+.pthumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; }
+.pphoto { width: 110px; height: 140px; border-radius: 12px; object-fit: cover; flex: none; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }

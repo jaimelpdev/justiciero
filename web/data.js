@@ -320,10 +320,10 @@ const WORKOUTS = (() => {
         easier: "Sin saltar: abre una pierna cada vez mientras subes los brazos."}
     const squats = {id: "squat", name: "Sentadillas", icon: "figure.strengthtraining.functional",
         howTo: "Pies al ancho de hombros. Baja como si te sentaras en una silla, espalda recta, rodillas en la dirección de los pies. Sube empujando con los talones.",
-        easier: "Siéntate y levántate de una silla de verdad."}
+        easier: "Baja solo hasta donde controles, con los brazos estirados al frente para equilibrarte."}
     const pushups = {id: "pushup", name: "Flexiones", icon: "figure.strengthtraining.traditional",
         howTo: "Manos algo más anchas que los hombros, cuerpo en línea recta de cabeza a talones. Baja el pecho casi al suelo y empuja. Codos a unos 45°, no abiertos en cruz.",
-        easier: "Apoya las rodillas, o hazlas con las manos en una mesa o pared."}
+        easier: "Apoya las rodillas en el suelo."}
     const glutebridge = {id: "bridge", name: "Puente de glúteo", icon: "figure.cooldown",
         howTo: "Tumbado boca arriba, rodillas dobladas. Eleva la cadera apretando glúteos hasta formar una línea recta hombros-rodillas. Aguanta 1 s arriba.",
         easier: "Reduce el recorrido."}
@@ -341,7 +341,7 @@ const WORKOUTS = (() => {
         easier: "Hazlo despacio, paso a paso."}
     const lunges = {id: "lunge", name: "Zancadas", icon: "figure.walk",
         howTo: "Da un paso largo y baja hasta que ambas rodillas formen 90°. La rodilla trasera casi roza el suelo. Alterna piernas.",
-        easier: "Paso más corto y bajada parcial, apoyándote en una pared."}
+        easier: "Paso más corto y bajada parcial."}
     const chairDips = {id: "dips", name: "Fondos en silla", icon: "figure.strengthtraining.traditional",
         howTo: "Manos en el borde de una silla estable (contra la pared), piernas delante. Baja doblando codos hasta 90° y sube.",
         easier: "Piernas dobladas y recorrido corto."}
@@ -374,7 +374,7 @@ const WORKOUTS = (() => {
         easier: "Rodada desde rodillas, muy despacio."}
     const mobility = {id: "mobility", name: "Movilidad articular", icon: "figure.flexibility",
         howTo: "Círculos de cuello, hombros, cadera, rodillas y tobillos. 10 en cada sentido, sin forzar.",
-        easier: "Sentado en una silla."}
+        easier: "Sentado en el suelo."}
     const hipStretch = {id: "hip", name: "Estiramiento de cadera", icon: "figure.flexibility",
         howTo: "Postura de zancada con rodilla trasera en el suelo, empuja la cadera adelante. Tiempo por lado.",
         easier: "Apoya las manos en una silla."}
@@ -412,7 +412,7 @@ const WORKOUTS = (() => {
         easier: "Hazlas contra la pared."}
     const kneePushup = {id: "pushup-knee", name: "Flexiones de rodillas", icon: "figure.strengthtraining.traditional",
         howTo: "Rodillas en el suelo y línea recta de rodillas a cabeza. Baja el pecho casi al suelo con los codos a 45° y empuja.",
-        easier: "Flexiones inclinadas en una mesa."}
+        easier: "Baja muy despacio desde arriba con las rodillas apoyadas y sube como puedas."}
     const declinePushup = {id: "pushup-decline", name: "Flexiones declinadas", icon: "figure.strengthtraining.traditional",
         howTo: "Pies sobre una silla o el sofá y manos en el suelo. Cuerpo recto, baja controlado y empuja. Trabaja más hombro y pecho alto.",
         easier: "Flexiones normales."}
@@ -454,7 +454,7 @@ const WORKOUTS = (() => {
         easier: "Ayúdate con las manos en los muslos."}
     const reverseLunge = {id: "lunge-back", name: "Zancada hacia atrás", icon: "figure.walk",
         howTo: "Da un paso largo hacia atrás y baja hasta que las dos rodillas formen 90°. Vuelve empujando con el talón delantero. Es más suave para las rodillas que la zancada hacia delante.",
-        easier: "Apóyate en una pared y baja menos."}
+        easier: "Baja menos y más despacio."}
     const jumpSquat = {id: "squat-jump", name: "Sentadilla con salto", icon: "figure.jumprope",
         howTo: "Sentadilla normal y salta hacia arriba con fuerza. Aterriza suave sobre la parte delantera del pie y baja directamente a la siguiente.",
         easier: "Sentadilla rápida subiendo de puntillas, sin saltar."}
@@ -498,6 +498,53 @@ const WORKOUTS = (() => {
         howTo: "Camina rápido moviendo los brazos, a un ritmo en el que te cueste un poco hablar. Por zonas iluminadas si es tarde.",
         easier: "Ritmo cómodo."}
 
+
+    const chinTuck = {id: "chin-tuck", name: "Barbilla atrás", icon: "person.crop.circle",
+        howTo: "De pie o sentado con la espalda recta, lleva la cabeza hacia atrás como si te hicieras papada, sin bajar la mirada. Aguanta 3 segundos y suelta. Corrige la cabeza adelantada del móvil.",
+        easier: "Tumbado boca arriba, empujando suavemente la nuca contra el suelo."}
+    const wallAngel = {id: "wall-angel", name: "Ángeles en la pared", icon: "figure.arms.open",
+        howTo: "Espalda, glúteos y cabeza pegados a la pared. Brazos en forma de W con los codos y las muñecas tocando la pared; súbelos hasta formar una Y y baja despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const doorStretch = {id: "door-stretch", name: "Estiramiento de pecho en la puerta", icon: "door.left.hand.open",
+        howTo: "Antebrazos apoyados en el marco de una puerta, codos a la altura de los hombros. Da un paso adelante hasta notar el estiramiento en el pecho. Sin dolor.",
+        easier: "Con un solo brazo cada vez."}
+    const scapSqueeze = {id: "scap-squeeze", name: "Retracción escapular", icon: "figure.strengthtraining.traditional",
+        howTo: "Brazos doblados a los lados. Junta las escápulas hacia atrás y hacia abajo como si quisieras sujetar un lápiz entre ellas. Aguanta 2 segundos y suelta.",
+        easier: "Menos repeticiones y más lento."}
+
+
+    const pausePushup = {id: "pushup-pause", name: "Flexiones con pausa", icon: "figure.strengthtraining.traditional",
+        howTo: "Flexión normal, pero aguanta 2 segundos abajo con el pecho a un dedo del suelo, sin apoyarte, y sube con fuerza.",
+        easier: "Flexiones normales."}
+    const floorDips = {id: "dips-floor", name: "Fondos en el suelo", icon: "figure.strengthtraining.traditional",
+        howTo: "Sentado en el suelo, manos detrás de la cadera con los dedos hacia ti y rodillas dobladas. Levanta la cadera y dobla y estira los codos. Trabaja el tríceps.",
+        easier: "Sin levantar tanto la cadera."}
+    const proneRow = {id: "row-prone", name: "Remo boca abajo", icon: "figure.pilates",
+        howTo: "Tumbado boca abajo, brazos estirados al frente y algo levantados. Tira de los codos hacia las costillas juntando las escápulas, aguanta 1 segundo y vuelve.",
+        easier: "Con los brazos apoyados en el suelo entre repeticiones."}
+    const proneYTW = {id: "ytw", name: "Y-T-W boca abajo", icon: "figure.pilates",
+        howTo: "Boca abajo, frente cerca del suelo. Levanta los brazos formando una Y, baja; luego una T, baja; luego una W con los codos doblados. Eso es 1 repetición.",
+        easier: "Solo la T."}
+    const backWidow = {id: "back-widow", name: "Viuda de espalda", icon: "figure.core.training",
+        howTo: "Boca arriba con rodillas dobladas y codos doblados junto al cuerpo. Empuja los codos contra el suelo para levantar la parte alta de la espalda, aguanta 2 segundos y baja. Espalda alta y bíceps sin nada.",
+        easier: "Levanta menos y aguanta 1 segundo."}
+    const supermanPull = {id: "superman-pull", name: "Superman con tirón", icon: "figure.pilates",
+        howTo: "En postura de superman, brazos estirados al frente. Tira de los codos hacia abajo como en una dominada, juntando las escápulas, y vuelve a estirar sin bajar el pecho.",
+        easier: "Con las piernas apoyadas."}
+    const splitSquat = {id: "split-squat", name: "Zancada estática", icon: "figure.walk",
+        howTo: "Un pie delante y otro detrás, separados como en una zancada. Baja recto hasta que la rodilla de atrás casi toque el suelo y sube, sin mover los pies. Repeticiones por pierna.",
+        easier: "Baja solo la mitad."}
+    const shrimpSquat = {id: "shrimp", name: "Sentadilla del patinador", icon: "figure.strengthtraining.functional",
+        howTo: "De pie sobre una pierna, dobla la otra hacia atrás. Baja con la pierna de apoyo hasta que la rodilla de atrás toque el suelo con suavidad y sube. Brazos al frente para equilibrarte. Repeticiones por pierna.",
+        easier: "Baja solo hasta donde controles."}
+    const floorAngel = {id: "floor-angel", name: "Ángeles en el suelo", icon: "figure.arms.open",
+        howTo: "Boca arriba con las rodillas dobladas y la zona lumbar pegada al suelo. Brazos en W con codos y dorso de las manos tocando el suelo; deslízalos hasta formar una Y y vuelve despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const floorChestStretch = {id: "chest-floor", name: "Estiramiento de pecho en el suelo", icon: "figure.cooldown",
+        howTo: "Boca abajo, un brazo estirado en cruz con la palma en el suelo. Gira el cuerpo hacia el otro lado, ayudándote con la otra mano, hasta notar el estiramiento en el pecho. El tiempo es por lado.",
+        easier: "Gira menos."}
+
+
     const library = [
         jumpingJacks,
         squats,
@@ -508,16 +555,10 @@ const WORKOUTS = (() => {
         superman,
         climbers,
         lunges,
-        chairDips,
         burpees,
-        invertedRow,
-        bulgarian,
         hollow,
         shadowBoxing,
         sprawl,
-        breakfallBack,
-        breakfallSide,
-        roll,
         mobility,
         hipStretch,
         hamstring,
@@ -525,29 +566,14 @@ const WORKOUTS = (() => {
         warmJog,
         easyRun,
         strides,
-        balance,
-        precision,
-        stepUps,
         quadruped,
-        inclinePushup,
         kneePushup,
-        declinePushup,
         diamondPushup,
         archerPushup,
         pike,
-        pikeElevated,
-        towelRow,
-        rowFeetUp,
-        towelRowOneArm,
-        deadHang,
-        negativePullup,
-        assistedPullup,
-        pullup,
-        sitToStand,
         reverseLunge,
         jumpSquat,
         pauseSquat,
-        pistolBox,
         singleLegBridge,
         singleLegRDL,
         deadBug,
@@ -559,10 +585,33 @@ const WORKOUTS = (() => {
         kneeStrikes,
         slips,
         briskWalk,
+        chinTuck,
+        scapSqueeze,
+        pausePushup,
+        floorDips,
+        proneRow,
+        proneYTW,
+        backWidow,
+        supermanPull,
+        splitSquat,
+        shrimpSquat,
+        floorAngel,
+        floorChestStretch,
     ]
 
 
-    const all = () => [cuevaA, cuevaB, movilidad, caidas, forjaFuerza, forjaCombate, carrera, agilidad, guardian]
+    const all = () => [cuevaA, cuevaB, movilidad, caidas, forjaFuerza, forjaCombate, carrera, agilidad, guardian, postura]
+
+    const postura = {
+        id: "postura", name: "Postura", focus: "Cabeza, hombros y espalda en su sitio",
+        place: "Casa", minPhase: 0, minutes: 5,
+        notes: "5 minutos al día corrigen la postura del móvil y te hacen parecer más alto y seguro.",
+        blocks: [
+            {exercise: chinTuck, sets: 2, reps: "10", seconds: null, rest: 10},
+            {exercise: floorAngel, sets: 2, reps: "8", seconds: null, rest: 15},
+            {exercise: scapSqueeze, sets: 2, reps: "12", seconds: null, rest: 10},
+            {exercise: floorChestStretch, sets: 1, reps: null, seconds: 30, rest: 0},
+        ]}
 
     const cuevaA = {
         id: "cueva-a", name: "Cueva A · Fuerza base", focus: "Fuerza general con tu peso",
@@ -675,7 +724,7 @@ const WORKOUTS = (() => {
 })();
 
 const MODULES = (() => {
-    const all = () => [ley, auxilios, fortaleza, reinicio, desescalada, defensa, intervencion, observacion, ciudad, mentalidad, caminos, ciber]
+    const all = () => [ley, auxilios, fortaleza, reinicio, glow, desescalada, defensa, intervencion, observacion, ciudad, mentalidad, caminos, ciber]
 
 
     const ley = {
@@ -1345,7 +1394,7 @@ const MODULES = (() => {
                 B("steps", [
                     "En el iPhone: **Ajustes › Tiempo de uso › Restricciones de contenido y privacidad** › actívalo › **Restricciones de contenido › Contenido web › Limitar sitios web para adultos**.",
                     "Que el código de Tiempo de uso lo ponga **otra persona** (tu pareja, alguien de confianza). Si lo sabes tú, lo quitarás en un mal momento.",
-                    "**El móvil duerme fuera del dormitorio.** Un despertador barato soluciona la excusa.",
+                    "**El móvil por la noche solo como despertador.** Ajustes › Tiempo de uso › Tiempo de inactividad (por ejemplo, de 23:00 a 7:00) con «Bloquear en tiempo de inactividad»: las alarmas y las llamadas siguen funcionando. Déjalo lejos de la cama.",
                     "Deja de seguir las cuentas que te llevan al contenido y limpia el historial y los favoritos.",
                     "Llena tus horas de riesgo: si es por la noche, ten preparado un libro, una ducha o estiramientos.",
                 ]),
@@ -1372,6 +1421,92 @@ const MODULES = (() => {
                 B("paragraph", "**Con tu pareja**: no estás obligado a contárselo, pero muchas personas sienten un gran alivio al hacerlo y ganan una aliada. Cuéntalo como lo que es: un hábito que quieres dejar porque te hace sentir mal. Algunas personas notan que, al dejarlo, mejoran el deseo y la conexión en pareja."),
                 B("paragraph", "**Cuándo pedir ayuda profesional**: si llevas tiempo intentándolo y no puedes, si te genera mucha angustia o problemas con tu pareja o tu trabajo. La OMS reconoce el **trastorno por comportamiento sexual compulsivo** y tiene tratamiento: un psicólogo o un sexólogo pueden ayudarte. Empieza por tu médico de cabecera."),
                 B("tip", "Pedir ayuda es exactamente lo que haría alguien fuerte. Batman tenía a Alfred."),
+            ]},
+        ]}
+    const glow = {
+        id: "glow", title: "Glow up con cabeza", icon: "sparkles", colorName: "orange",
+        intro: "Mejorar tu imagen de verdad: lo que se puede cambiar, cómo hacerlo sin gastar mucho y cómo compararte contigo mismo sin obsesionarte.",
+        lessons: [
+            {id: "gu-1", title: "Qué es un glow up de verdad", minutes: 5, blocks: [
+                B("paragraph", "Un glow up no es cambiar de cara: es sacar **la mejor versión de la cara y el cuerpo que ya tienes**. Y casi todo lo que más se nota depende de ti."),
+                B("bullets", [
+                    "**Lo que más cambia cómo te ven**: bajar grasa (sobre todo cintura y cara), ganar hombros y espalda, la postura, el pelo y la barba, la piel, la ropa de tu talla y cómo te mueves.",
+                    "**Lo que no cambia**: tus huesos y tu altura. No pierdas tiempo ni dinero en eso.",
+                    "**Los tiempos reales**: en 1 mes se nota la piel y el pelo; en 3 meses, el cuerpo y la postura; en 6–12 meses, el cambio completo.",
+                ]),
+                B("tip", "La foto mensual es tu juez, no el espejo de cada día. Los cambios diarios no se ven; los mensuales, sí."),
+            ]},
+            {id: "gu-2", title: "Piel: la rutina de 3 pasos", minutes: 5, blocks: [
+                B("steps", [
+                    "**Limpiar** mañana y noche con agua tibia y un limpiador suave (nada de jabón de manos ni agua muy caliente).",
+                    "**Hidratar** con una crema sencilla. Piel grasa: gel o crema ligera. Piel seca: crema más densa.",
+                    "**Protector solar SPF 30 o más** cada mañana, también en invierno y en Mallorca más aún. Es lo que más frena manchas y arrugas.",
+                ]),
+                B("bullets", [
+                    "No toques ni revientes los granos: dejan marca.",
+                    "Cambia la funda de la almohada cada semana y limpia la pantalla del móvil.",
+                    "Agua, sueño y menos ultraprocesados también se notan en la piel.",
+                ]),
+                B("warning", "Si tienes acné que no mejora en 2–3 meses, pide cita con tu médico de cabecera: te puede derivar al dermatólogo gratis. Hay tratamientos que funcionan."),
+            ]},
+            {id: "gu-3", title: "Pelo, barba y detalles", minutes: 5, blocks: [
+                B("bullets", [
+                    "**Corte**: pide al barbero un corte que favorezca tu cara y que sepas peinar tú. Repásalo cada 3–5 semanas.",
+                    "**Barba**: o bien definida (cuello y mejillas con líneas limpias) o afeitado limpio. La barba a medias es lo que peor queda.",
+                    "**Cejas**: solo quita los pelos sueltos del entrecejo. Nada de depilarlas finas.",
+                    "**Olor**: ducha diaria, desodorante y ropa limpia. Un perfume suave, poca cantidad.",
+                    "**Manos**: uñas cortas y limpias. Se ve más de lo que crees.",
+                ]),
+                B("tip", "Haz una foto al salir del barbero cuando te guste el corte y enséñasela la próxima vez."),
+            ]},
+            {id: "gu-4", title: "Postura y presencia", minutes: 5, blocks: [
+                B("paragraph", "La postura cambia tu imagen en un segundo y también cómo te sientes. Los estudios sobre lenguaje corporal muestran que la gente juzga confianza y competencia en los primeros segundos."),
+                B("steps", [
+                    "**Cabeza**: barbilla atrás, no adelantada hacia el móvil.",
+                    "**Hombros**: abajo y atrás, sin forzar.",
+                    "**Pecho**: abierto. **Pies**: al ancho de caderas, firmes.",
+                    "**Mirada**: al frente y a los ojos cuando hablas. **Voz**: despacio y desde el pecho.",
+                ]),
+                B("tip", "La sesión de Postura del plan diario (5 minutos) es la forma más rápida de corregirlo. En 4 semanas se nota en las fotos de perfil."),
+            ]},
+            {id: "gu-5", title: "Estilo sin gastar mucho", minutes: 6, blocks: [
+                B("paragraph", "La regla de oro: **la talla importa más que la marca**. Una camiseta barata que te queda bien gana a una cara que te queda grande."),
+                B("bullets", [
+                    "**Camisetas**: la costura del hombro en tu hombro y el largo hasta la mitad de la bragueta.",
+                    "**Pantalones**: rectos o ligeramente pitillo, sin arrugas acumuladas en el tobillo.",
+                    "**Colores**: negro, gris, blanco, azul marino y verde oliva combinan entre sí. Un estilo oscuro y sobrio te pega y es fácil.",
+                    "**Básicos**: 5 camisetas lisas, 2 sudaderas o jerséis, 2 pantalones, una chaqueta, unas zapatillas blancas limpias y unas oscuras.",
+                    "**Zapatillas limpias** siempre. Es de lo primero que se ve.",
+                ]),
+                B("tip", "Antes de comprar nada, prueba lo que ya tienes y quédate solo con lo que te queda bien. Dona el resto."),
+            ]},
+            {id: "gu-6", title: "Cuerpo: cintura y forma en V", minutes: 5, blocks: [
+                B("paragraph", "Las dos medidas que más cambian tu físico son la **cintura respecto a tu altura** y la **relación entre hombros y cintura** (forma en V)."),
+                B("bullets", [
+                    "**Cintura/altura**: por debajo de 0,5 es saludable. Se baja con el plan de entreno, las calorías de Nutrición y caminar.",
+                    "**Hombros/cintura**: cuanto más alto, más forma en V. Se sube ganando hombros y espalda (empuje y tirón) y bajando cintura.",
+                    "**Ritmo sano**: 0,5 kg de grasa a la semana como mucho, o 1–2 cm de cintura al mes.",
+                    "**Proteína** en cada comida y **sueño**: sin eso, el músculo no crece.",
+                ]),
+                B("warning", "Nada de esteroides, quemagrasas ni dietas extremas. Te pueden hacer mucho daño y el cambio no dura."),
+            ]},
+            {id: "gu-7", title: "Mitos del looksmaxxing", minutes: 4, blocks: [
+                B("paragraph", "En redes hay muchos consejos para «mejorar la cara». Casi todos son falsos o peligrosos:"),
+                B("bullets", [
+                    "**Golpearse la cara (bone smashing)**: no cambia los huesos, solo provoca lesiones.",
+                    "**Mewing para cambiar la mandíbula**: en adultos no hay pruebas de que cambie la forma del hueso. La buena postura de la lengua y el cuello sí ayuda a la postura.",
+                    "**Puntuaciones de belleza de apps y foros**: no son fiables y empeoran la autoestima. Compárate solo contigo.",
+                    "**Lo que sí funciona**: bajar grasa (la mandíbula se marca sola), dormir, la piel, el pelo y la postura.",
+                ]),
+            ]},
+            {id: "gu-8", title: "Compararte sin obsesionarte", minutes: 4, blocks: [
+                B("bullets", [
+                    "**Fotos una vez al mes**, nunca cada día. Los cambios diarios no se ven y solo generan ansiedad.",
+                    "**Mismas condiciones** siempre: luz, hora, ropa y distancia. Si no, comparas la luz, no tu cuerpo.",
+                    "**Celebra el proceso**: cumplir tu plan es un éxito aunque la foto de este mes no lo muestre todavía.",
+                    "**Deja de seguir** cuentas que te hacen sentir peor con tu cuerpo.",
+                ]),
+                B("warning", "Si tu aspecto te obsesiona, evitas salir por cómo te ves o pasas mucho tiempo mirándote, háblalo con tu médico o un psicólogo. Se llama trastorno dismórfico corporal y tiene tratamiento."),
             ]},
         ]}
 
@@ -2645,7 +2780,7 @@ const REBOOT = (() => {
     const barriers = [
         "Activa el bloqueo de sitios para adultos del iPhone: Ajustes › Tiempo de uso › Restricciones de contenido y privacidad › Restricciones de contenido › Contenido web › Limitar sitios web para adultos.",
         "Pon un código de Tiempo de uso que no sepas tú: que lo elija tu pareja o alguien de confianza.",
-        "El móvil duerme fuera del dormitorio. Usa un despertador normal.",
+        "Por la noche, el móvil solo como despertador: Ajustes › Tiempo de uso › Tiempo de inactividad con «Bloquear en tiempo de inactividad». Alarmas y llamadas siguen funcionando. Déjalo lejos de la cama.",
         "Deja de seguir cuentas y perfiles que te llevan al contenido.",
         "Nada de pantallas en la cama ni en el baño.",
         "Ten preparada una alternativa para tus horas de riesgo (la noche, el aburrimiento, después de discutir).",
@@ -2654,8 +2789,8 @@ const REBOOT = (() => {
     const checkin = {id: "reinicio", block: "noche", kind: "reinicio", title: "Check-in de reinicio",
                                    detail: "Antes de dormir, marca si hoy ha sido un día libre o si has recaído. Con sinceridad y sin castigarte.",
                                    minutes: 1, workout: null}
-    const phoneOut = {id: "movil-fuera", block: "noche", kind: "habito", title: "Móvil fuera del dormitorio",
-                                    detail: "Déjalo cargando en otra habitación. Es la barrera que más funciona por la noche.",
+    const phoneOut = {id: "movil-fuera", block: "noche", kind: "habito", title: "Móvil lejos de la cama",
+                                    detail: "Con el Tiempo de inactividad activado y cargando lejos de la cama: sigue sonando la alarma y entran las llamadas, pero no puedes navegar.",
                                     minutes: 1, workout: null}
 
     const daily = [checkin, phoneOut]
@@ -2712,10 +2847,10 @@ const PLAN = (() => {
         easier: "Sin saltar: abre una pierna cada vez mientras subes los brazos."}
     const squats = {id: "squat", name: "Sentadillas", icon: "figure.strengthtraining.functional",
         howTo: "Pies al ancho de hombros. Baja como si te sentaras en una silla, espalda recta, rodillas en la dirección de los pies. Sube empujando con los talones.",
-        easier: "Siéntate y levántate de una silla de verdad."}
+        easier: "Baja solo hasta donde controles, con los brazos estirados al frente para equilibrarte."}
     const pushups = {id: "pushup", name: "Flexiones", icon: "figure.strengthtraining.traditional",
         howTo: "Manos algo más anchas que los hombros, cuerpo en línea recta de cabeza a talones. Baja el pecho casi al suelo y empuja. Codos a unos 45°, no abiertos en cruz.",
-        easier: "Apoya las rodillas, o hazlas con las manos en una mesa o pared."}
+        easier: "Apoya las rodillas en el suelo."}
     const glutebridge = {id: "bridge", name: "Puente de glúteo", icon: "figure.cooldown",
         howTo: "Tumbado boca arriba, rodillas dobladas. Eleva la cadera apretando glúteos hasta formar una línea recta hombros-rodillas. Aguanta 1 s arriba.",
         easier: "Reduce el recorrido."}
@@ -2733,7 +2868,7 @@ const PLAN = (() => {
         easier: "Hazlo despacio, paso a paso."}
     const lunges = {id: "lunge", name: "Zancadas", icon: "figure.walk",
         howTo: "Da un paso largo y baja hasta que ambas rodillas formen 90°. La rodilla trasera casi roza el suelo. Alterna piernas.",
-        easier: "Paso más corto y bajada parcial, apoyándote en una pared."}
+        easier: "Paso más corto y bajada parcial."}
     const chairDips = {id: "dips", name: "Fondos en silla", icon: "figure.strengthtraining.traditional",
         howTo: "Manos en el borde de una silla estable (contra la pared), piernas delante. Baja doblando codos hasta 90° y sube.",
         easier: "Piernas dobladas y recorrido corto."}
@@ -2766,7 +2901,7 @@ const PLAN = (() => {
         easier: "Rodada desde rodillas, muy despacio."}
     const mobility = {id: "mobility", name: "Movilidad articular", icon: "figure.flexibility",
         howTo: "Círculos de cuello, hombros, cadera, rodillas y tobillos. 10 en cada sentido, sin forzar.",
-        easier: "Sentado en una silla."}
+        easier: "Sentado en el suelo."}
     const hipStretch = {id: "hip", name: "Estiramiento de cadera", icon: "figure.flexibility",
         howTo: "Postura de zancada con rodilla trasera en el suelo, empuja la cadera adelante. Tiempo por lado.",
         easier: "Apoya las manos en una silla."}
@@ -2804,7 +2939,7 @@ const PLAN = (() => {
         easier: "Hazlas contra la pared."}
     const kneePushup = {id: "pushup-knee", name: "Flexiones de rodillas", icon: "figure.strengthtraining.traditional",
         howTo: "Rodillas en el suelo y línea recta de rodillas a cabeza. Baja el pecho casi al suelo con los codos a 45° y empuja.",
-        easier: "Flexiones inclinadas en una mesa."}
+        easier: "Baja muy despacio desde arriba con las rodillas apoyadas y sube como puedas."}
     const declinePushup = {id: "pushup-decline", name: "Flexiones declinadas", icon: "figure.strengthtraining.traditional",
         howTo: "Pies sobre una silla o el sofá y manos en el suelo. Cuerpo recto, baja controlado y empuja. Trabaja más hombro y pecho alto.",
         easier: "Flexiones normales."}
@@ -2846,7 +2981,7 @@ const PLAN = (() => {
         easier: "Ayúdate con las manos en los muslos."}
     const reverseLunge = {id: "lunge-back", name: "Zancada hacia atrás", icon: "figure.walk",
         howTo: "Da un paso largo hacia atrás y baja hasta que las dos rodillas formen 90°. Vuelve empujando con el talón delantero. Es más suave para las rodillas que la zancada hacia delante.",
-        easier: "Apóyate en una pared y baja menos."}
+        easier: "Baja menos y más despacio."}
     const jumpSquat = {id: "squat-jump", name: "Sentadilla con salto", icon: "figure.jumprope",
         howTo: "Sentadilla normal y salta hacia arriba con fuerza. Aterriza suave sobre la parte delantera del pie y baja directamente a la siguiente.",
         easier: "Sentadilla rápida subiendo de puntillas, sin saltar."}
@@ -2890,6 +3025,53 @@ const PLAN = (() => {
         howTo: "Camina rápido moviendo los brazos, a un ritmo en el que te cueste un poco hablar. Por zonas iluminadas si es tarde.",
         easier: "Ritmo cómodo."}
 
+
+    const chinTuck = {id: "chin-tuck", name: "Barbilla atrás", icon: "person.crop.circle",
+        howTo: "De pie o sentado con la espalda recta, lleva la cabeza hacia atrás como si te hicieras papada, sin bajar la mirada. Aguanta 3 segundos y suelta. Corrige la cabeza adelantada del móvil.",
+        easier: "Tumbado boca arriba, empujando suavemente la nuca contra el suelo."}
+    const wallAngel = {id: "wall-angel", name: "Ángeles en la pared", icon: "figure.arms.open",
+        howTo: "Espalda, glúteos y cabeza pegados a la pared. Brazos en forma de W con los codos y las muñecas tocando la pared; súbelos hasta formar una Y y baja despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const doorStretch = {id: "door-stretch", name: "Estiramiento de pecho en la puerta", icon: "door.left.hand.open",
+        howTo: "Antebrazos apoyados en el marco de una puerta, codos a la altura de los hombros. Da un paso adelante hasta notar el estiramiento en el pecho. Sin dolor.",
+        easier: "Con un solo brazo cada vez."}
+    const scapSqueeze = {id: "scap-squeeze", name: "Retracción escapular", icon: "figure.strengthtraining.traditional",
+        howTo: "Brazos doblados a los lados. Junta las escápulas hacia atrás y hacia abajo como si quisieras sujetar un lápiz entre ellas. Aguanta 2 segundos y suelta.",
+        easier: "Menos repeticiones y más lento."}
+
+
+    const pausePushup = {id: "pushup-pause", name: "Flexiones con pausa", icon: "figure.strengthtraining.traditional",
+        howTo: "Flexión normal, pero aguanta 2 segundos abajo con el pecho a un dedo del suelo, sin apoyarte, y sube con fuerza.",
+        easier: "Flexiones normales."}
+    const floorDips = {id: "dips-floor", name: "Fondos en el suelo", icon: "figure.strengthtraining.traditional",
+        howTo: "Sentado en el suelo, manos detrás de la cadera con los dedos hacia ti y rodillas dobladas. Levanta la cadera y dobla y estira los codos. Trabaja el tríceps.",
+        easier: "Sin levantar tanto la cadera."}
+    const proneRow = {id: "row-prone", name: "Remo boca abajo", icon: "figure.pilates",
+        howTo: "Tumbado boca abajo, brazos estirados al frente y algo levantados. Tira de los codos hacia las costillas juntando las escápulas, aguanta 1 segundo y vuelve.",
+        easier: "Con los brazos apoyados en el suelo entre repeticiones."}
+    const proneYTW = {id: "ytw", name: "Y-T-W boca abajo", icon: "figure.pilates",
+        howTo: "Boca abajo, frente cerca del suelo. Levanta los brazos formando una Y, baja; luego una T, baja; luego una W con los codos doblados. Eso es 1 repetición.",
+        easier: "Solo la T."}
+    const backWidow = {id: "back-widow", name: "Viuda de espalda", icon: "figure.core.training",
+        howTo: "Boca arriba con rodillas dobladas y codos doblados junto al cuerpo. Empuja los codos contra el suelo para levantar la parte alta de la espalda, aguanta 2 segundos y baja. Espalda alta y bíceps sin nada.",
+        easier: "Levanta menos y aguanta 1 segundo."}
+    const supermanPull = {id: "superman-pull", name: "Superman con tirón", icon: "figure.pilates",
+        howTo: "En postura de superman, brazos estirados al frente. Tira de los codos hacia abajo como en una dominada, juntando las escápulas, y vuelve a estirar sin bajar el pecho.",
+        easier: "Con las piernas apoyadas."}
+    const splitSquat = {id: "split-squat", name: "Zancada estática", icon: "figure.walk",
+        howTo: "Un pie delante y otro detrás, separados como en una zancada. Baja recto hasta que la rodilla de atrás casi toque el suelo y sube, sin mover los pies. Repeticiones por pierna.",
+        easier: "Baja solo la mitad."}
+    const shrimpSquat = {id: "shrimp", name: "Sentadilla del patinador", icon: "figure.strengthtraining.functional",
+        howTo: "De pie sobre una pierna, dobla la otra hacia atrás. Baja con la pierna de apoyo hasta que la rodilla de atrás toque el suelo con suavidad y sube. Brazos al frente para equilibrarte. Repeticiones por pierna.",
+        easier: "Baja solo hasta donde controles."}
+    const floorAngel = {id: "floor-angel", name: "Ángeles en el suelo", icon: "figure.arms.open",
+        howTo: "Boca arriba con las rodillas dobladas y la zona lumbar pegada al suelo. Brazos en W con codos y dorso de las manos tocando el suelo; deslízalos hasta formar una Y y vuelve despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const floorChestStretch = {id: "chest-floor", name: "Estiramiento de pecho en el suelo", icon: "figure.cooldown",
+        howTo: "Boca abajo, un brazo estirado en cruz con la palma en el suelo. Gira el cuerpo hacia el otro lado, ayudándote con la otra mano, hasta notar el estiramiento en el pecho. El tiempo es por lado.",
+        easier: "Gira menos."}
+
+
     const library = [
         jumpingJacks,
         squats,
@@ -2900,16 +3082,10 @@ const PLAN = (() => {
         superman,
         climbers,
         lunges,
-        chairDips,
         burpees,
-        invertedRow,
-        bulgarian,
         hollow,
         shadowBoxing,
         sprawl,
-        breakfallBack,
-        breakfallSide,
-        roll,
         mobility,
         hipStretch,
         hamstring,
@@ -2917,29 +3093,14 @@ const PLAN = (() => {
         warmJog,
         easyRun,
         strides,
-        balance,
-        precision,
-        stepUps,
         quadruped,
-        inclinePushup,
         kneePushup,
-        declinePushup,
         diamondPushup,
         archerPushup,
         pike,
-        pikeElevated,
-        towelRow,
-        rowFeetUp,
-        towelRowOneArm,
-        deadHang,
-        negativePullup,
-        assistedPullup,
-        pullup,
-        sitToStand,
         reverseLunge,
         jumpSquat,
         pauseSquat,
-        pistolBox,
         singleLegBridge,
         singleLegRDL,
         deadBug,
@@ -2951,9 +3112,21 @@ const PLAN = (() => {
         kneeStrikes,
         slips,
         briskWalk,
+        chinTuck,
+        scapSqueeze,
+        pausePushup,
+        floorDips,
+        proneRow,
+        proneYTW,
+        backWidow,
+        supermanPull,
+        splitSquat,
+        shrimpSquat,
+        floorAngel,
+        floorChestStretch,
     ]
 
-    const intro = "Responde unas preguntas y la app te monta un programa de 12 semanas a tu medida: qué entrenar cada día, cuántas series y repeticiones, y cuándo subir de nivel. Como las apps de entreno personalizadas, pero orientado a lo que necesita un protector: fuerza, resistencia, combate y saber caer."
+    const intro = "Responde unas preguntas y la app te monta un programa de 12 semanas a tu medida: qué entrenar cada día, cuántas series y repeticiones, y cuándo subir de nivel, solo con tu cuerpo y el suelo. Como las apps de entreno personalizadas, pero orientado a lo que necesita un protector: fuerza, resistencia, combate y saber caer."
 
     const blocks = ["Base", "Construcción", "Rendimiento"]
 
@@ -2967,39 +3140,29 @@ const PLAN = (() => {
 
 
     const push = [
-        {exercise: inclinePushup, reps: 10, seconds: null, perSide: false, impact: false},
-        {exercise: kneePushup, reps: 10, seconds: null, perSide: false, impact: false},
+        {exercise: kneePushup, reps: 8, seconds: null, perSide: false, impact: false},
+        {exercise: kneePushup, reps: 12, seconds: null, perSide: false, impact: false},
         {exercise: pushups, reps: 8, seconds: null, perSide: false, impact: false},
-        {exercise: declinePushup, reps: 8, seconds: null, perSide: false, impact: false},
+        {exercise: pausePushup, reps: 6, seconds: null, perSide: false, impact: false},
         {exercise: diamondPushup, reps: 8, seconds: null, perSide: false, impact: false},
         {exercise: archerPushup, reps: 5, seconds: null, perSide: true, impact: false},
     ]
 
     const push2 = [
-        {exercise: chairDips, reps: 8, seconds: null, perSide: false, impact: false},
-        {exercise: chairDips, reps: 12, seconds: null, perSide: false, impact: false},
+        {exercise: floorDips, reps: 10, seconds: null, perSide: false, impact: false},
+        {exercise: floorDips, reps: 15, seconds: null, perSide: false, impact: false},
         {exercise: pike, reps: 6, seconds: null, perSide: false, impact: false},
         {exercise: pike, reps: 10, seconds: null, perSide: false, impact: false},
-        {exercise: pikeElevated, reps: 6, seconds: null, perSide: false, impact: false},
-        {exercise: pikeElevated, reps: 10, seconds: null, perSide: false, impact: false},
+        {exercise: pike, reps: 14, seconds: null, perSide: false, impact: false},
     ]
 
     const pull = [
-        {exercise: towelRow, reps: 10, seconds: null, perSide: false, impact: false},
-        {exercise: towelRow, reps: 15, seconds: null, perSide: false, impact: false},
-        {exercise: invertedRow, reps: 8, seconds: null, perSide: false, impact: false},
-        {exercise: invertedRow, reps: 12, seconds: null, perSide: false, impact: false},
-        {exercise: rowFeetUp, reps: 8, seconds: null, perSide: false, impact: false},
-        {exercise: towelRowOneArm, reps: 8, seconds: null, perSide: true, impact: false},
-    ]
-
-    const pullBar = [
-        {exercise: deadHang, reps: null, seconds: 20, perSide: false, impact: false},
-        {exercise: negativePullup, reps: 3, seconds: null, perSide: false, impact: false},
-        {exercise: negativePullup, reps: 5, seconds: null, perSide: false, impact: false},
-        {exercise: assistedPullup, reps: 6, seconds: null, perSide: false, impact: false},
-        {exercise: pullup, reps: 3, seconds: null, perSide: false, impact: false},
-        {exercise: pullup, reps: 6, seconds: null, perSide: false, impact: false},
+        {exercise: proneRow, reps: 12, seconds: null, perSide: false, impact: false},
+        {exercise: proneYTW, reps: 6, seconds: null, perSide: false, impact: false},
+        {exercise: backWidow, reps: 10, seconds: null, perSide: false, impact: false},
+        {exercise: supermanPull, reps: 10, seconds: null, perSide: false, impact: false},
+        {exercise: backWidow, reps: 15, seconds: null, perSide: false, impact: false},
+        {exercise: supermanPull, reps: 15, seconds: null, perSide: false, impact: false},
     ]
 
     const back = [
@@ -3009,13 +3172,13 @@ const PLAN = (() => {
     ]
 
     const leg = [
-        {exercise: sitToStand, reps: 12, seconds: null, perSide: false, impact: false},
-        {exercise: squats, reps: 15, seconds: null, perSide: false, impact: false},
+        {exercise: squats, reps: 12, seconds: null, perSide: false, impact: false},
+        {exercise: squats, reps: 18, seconds: null, perSide: false, impact: false},
         {exercise: reverseLunge, reps: 10, seconds: null, perSide: true, impact: false},
-        {exercise: bulgarian, reps: 10, seconds: null, perSide: true, impact: false},
+        {exercise: splitSquat, reps: 10, seconds: null, perSide: true, impact: false},
         {exercise: jumpSquat, reps: 12, seconds: null, perSide: false, impact: true},
         {exercise: pauseSquat, reps: 12, seconds: null, perSide: false, impact: false},
-        {exercise: pistolBox, reps: 6, seconds: null, perSide: true, impact: false},
+        {exercise: shrimpSquat, reps: 5, seconds: null, perSide: true, impact: false},
     ]
 
     const hinge = [
@@ -3085,7 +3248,7 @@ const PLAN = (() => {
         "No necesitas suplementos para empezar. Si algún día los usas, que sea con consejo profesional.",
     ]
 
-  return { intro, blocks, blockNotes, deloadNote, push, push2, pull, pullBar, back, leg, hinge, core, core2, cardio, combat, nutritionIntro, nutritionWarning, plate, sampleDay, nutritionTips, ex: { mobility, briskWalk, easyRun, warmJog, strides } };
+  return { intro, blocks, blockNotes, deloadNote, push, push2, pull, back, leg, hinge, core, core2, cardio, combat, nutritionIntro, nutritionWarning, plate, sampleDay, nutritionTips, ex: { mobility, briskWalk, easyRun, warmJog, strides } };
 })();
 
 const EXERCISES = (() => {
@@ -3094,10 +3257,10 @@ const EXERCISES = (() => {
         easier: "Sin saltar: abre una pierna cada vez mientras subes los brazos."}
     const squats = {id: "squat", name: "Sentadillas", icon: "figure.strengthtraining.functional",
         howTo: "Pies al ancho de hombros. Baja como si te sentaras en una silla, espalda recta, rodillas en la dirección de los pies. Sube empujando con los talones.",
-        easier: "Siéntate y levántate de una silla de verdad."}
+        easier: "Baja solo hasta donde controles, con los brazos estirados al frente para equilibrarte."}
     const pushups = {id: "pushup", name: "Flexiones", icon: "figure.strengthtraining.traditional",
         howTo: "Manos algo más anchas que los hombros, cuerpo en línea recta de cabeza a talones. Baja el pecho casi al suelo y empuja. Codos a unos 45°, no abiertos en cruz.",
-        easier: "Apoya las rodillas, o hazlas con las manos en una mesa o pared."}
+        easier: "Apoya las rodillas en el suelo."}
     const glutebridge = {id: "bridge", name: "Puente de glúteo", icon: "figure.cooldown",
         howTo: "Tumbado boca arriba, rodillas dobladas. Eleva la cadera apretando glúteos hasta formar una línea recta hombros-rodillas. Aguanta 1 s arriba.",
         easier: "Reduce el recorrido."}
@@ -3115,7 +3278,7 @@ const EXERCISES = (() => {
         easier: "Hazlo despacio, paso a paso."}
     const lunges = {id: "lunge", name: "Zancadas", icon: "figure.walk",
         howTo: "Da un paso largo y baja hasta que ambas rodillas formen 90°. La rodilla trasera casi roza el suelo. Alterna piernas.",
-        easier: "Paso más corto y bajada parcial, apoyándote en una pared."}
+        easier: "Paso más corto y bajada parcial."}
     const chairDips = {id: "dips", name: "Fondos en silla", icon: "figure.strengthtraining.traditional",
         howTo: "Manos en el borde de una silla estable (contra la pared), piernas delante. Baja doblando codos hasta 90° y sube.",
         easier: "Piernas dobladas y recorrido corto."}
@@ -3148,7 +3311,7 @@ const EXERCISES = (() => {
         easier: "Rodada desde rodillas, muy despacio."}
     const mobility = {id: "mobility", name: "Movilidad articular", icon: "figure.flexibility",
         howTo: "Círculos de cuello, hombros, cadera, rodillas y tobillos. 10 en cada sentido, sin forzar.",
-        easier: "Sentado en una silla."}
+        easier: "Sentado en el suelo."}
     const hipStretch = {id: "hip", name: "Estiramiento de cadera", icon: "figure.flexibility",
         howTo: "Postura de zancada con rodilla trasera en el suelo, empuja la cadera adelante. Tiempo por lado.",
         easier: "Apoya las manos en una silla."}
@@ -3186,7 +3349,7 @@ const EXERCISES = (() => {
         easier: "Hazlas contra la pared."}
     const kneePushup = {id: "pushup-knee", name: "Flexiones de rodillas", icon: "figure.strengthtraining.traditional",
         howTo: "Rodillas en el suelo y línea recta de rodillas a cabeza. Baja el pecho casi al suelo con los codos a 45° y empuja.",
-        easier: "Flexiones inclinadas en una mesa."}
+        easier: "Baja muy despacio desde arriba con las rodillas apoyadas y sube como puedas."}
     const declinePushup = {id: "pushup-decline", name: "Flexiones declinadas", icon: "figure.strengthtraining.traditional",
         howTo: "Pies sobre una silla o el sofá y manos en el suelo. Cuerpo recto, baja controlado y empuja. Trabaja más hombro y pecho alto.",
         easier: "Flexiones normales."}
@@ -3228,7 +3391,7 @@ const EXERCISES = (() => {
         easier: "Ayúdate con las manos en los muslos."}
     const reverseLunge = {id: "lunge-back", name: "Zancada hacia atrás", icon: "figure.walk",
         howTo: "Da un paso largo hacia atrás y baja hasta que las dos rodillas formen 90°. Vuelve empujando con el talón delantero. Es más suave para las rodillas que la zancada hacia delante.",
-        easier: "Apóyate en una pared y baja menos."}
+        easier: "Baja menos y más despacio."}
     const jumpSquat = {id: "squat-jump", name: "Sentadilla con salto", icon: "figure.jumprope",
         howTo: "Sentadilla normal y salta hacia arriba con fuerza. Aterriza suave sobre la parte delantera del pie y baja directamente a la siguiente.",
         easier: "Sentadilla rápida subiendo de puntillas, sin saltar."}
@@ -3272,6 +3435,53 @@ const EXERCISES = (() => {
         howTo: "Camina rápido moviendo los brazos, a un ritmo en el que te cueste un poco hablar. Por zonas iluminadas si es tarde.",
         easier: "Ritmo cómodo."}
 
+
+    const chinTuck = {id: "chin-tuck", name: "Barbilla atrás", icon: "person.crop.circle",
+        howTo: "De pie o sentado con la espalda recta, lleva la cabeza hacia atrás como si te hicieras papada, sin bajar la mirada. Aguanta 3 segundos y suelta. Corrige la cabeza adelantada del móvil.",
+        easier: "Tumbado boca arriba, empujando suavemente la nuca contra el suelo."}
+    const wallAngel = {id: "wall-angel", name: "Ángeles en la pared", icon: "figure.arms.open",
+        howTo: "Espalda, glúteos y cabeza pegados a la pared. Brazos en forma de W con los codos y las muñecas tocando la pared; súbelos hasta formar una Y y baja despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const doorStretch = {id: "door-stretch", name: "Estiramiento de pecho en la puerta", icon: "door.left.hand.open",
+        howTo: "Antebrazos apoyados en el marco de una puerta, codos a la altura de los hombros. Da un paso adelante hasta notar el estiramiento en el pecho. Sin dolor.",
+        easier: "Con un solo brazo cada vez."}
+    const scapSqueeze = {id: "scap-squeeze", name: "Retracción escapular", icon: "figure.strengthtraining.traditional",
+        howTo: "Brazos doblados a los lados. Junta las escápulas hacia atrás y hacia abajo como si quisieras sujetar un lápiz entre ellas. Aguanta 2 segundos y suelta.",
+        easier: "Menos repeticiones y más lento."}
+
+
+    const pausePushup = {id: "pushup-pause", name: "Flexiones con pausa", icon: "figure.strengthtraining.traditional",
+        howTo: "Flexión normal, pero aguanta 2 segundos abajo con el pecho a un dedo del suelo, sin apoyarte, y sube con fuerza.",
+        easier: "Flexiones normales."}
+    const floorDips = {id: "dips-floor", name: "Fondos en el suelo", icon: "figure.strengthtraining.traditional",
+        howTo: "Sentado en el suelo, manos detrás de la cadera con los dedos hacia ti y rodillas dobladas. Levanta la cadera y dobla y estira los codos. Trabaja el tríceps.",
+        easier: "Sin levantar tanto la cadera."}
+    const proneRow = {id: "row-prone", name: "Remo boca abajo", icon: "figure.pilates",
+        howTo: "Tumbado boca abajo, brazos estirados al frente y algo levantados. Tira de los codos hacia las costillas juntando las escápulas, aguanta 1 segundo y vuelve.",
+        easier: "Con los brazos apoyados en el suelo entre repeticiones."}
+    const proneYTW = {id: "ytw", name: "Y-T-W boca abajo", icon: "figure.pilates",
+        howTo: "Boca abajo, frente cerca del suelo. Levanta los brazos formando una Y, baja; luego una T, baja; luego una W con los codos doblados. Eso es 1 repetición.",
+        easier: "Solo la T."}
+    const backWidow = {id: "back-widow", name: "Viuda de espalda", icon: "figure.core.training",
+        howTo: "Boca arriba con rodillas dobladas y codos doblados junto al cuerpo. Empuja los codos contra el suelo para levantar la parte alta de la espalda, aguanta 2 segundos y baja. Espalda alta y bíceps sin nada.",
+        easier: "Levanta menos y aguanta 1 segundo."}
+    const supermanPull = {id: "superman-pull", name: "Superman con tirón", icon: "figure.pilates",
+        howTo: "En postura de superman, brazos estirados al frente. Tira de los codos hacia abajo como en una dominada, juntando las escápulas, y vuelve a estirar sin bajar el pecho.",
+        easier: "Con las piernas apoyadas."}
+    const splitSquat = {id: "split-squat", name: "Zancada estática", icon: "figure.walk",
+        howTo: "Un pie delante y otro detrás, separados como en una zancada. Baja recto hasta que la rodilla de atrás casi toque el suelo y sube, sin mover los pies. Repeticiones por pierna.",
+        easier: "Baja solo la mitad."}
+    const shrimpSquat = {id: "shrimp", name: "Sentadilla del patinador", icon: "figure.strengthtraining.functional",
+        howTo: "De pie sobre una pierna, dobla la otra hacia atrás. Baja con la pierna de apoyo hasta que la rodilla de atrás toque el suelo con suavidad y sube. Brazos al frente para equilibrarte. Repeticiones por pierna.",
+        easier: "Baja solo hasta donde controles."}
+    const floorAngel = {id: "floor-angel", name: "Ángeles en el suelo", icon: "figure.arms.open",
+        howTo: "Boca arriba con las rodillas dobladas y la zona lumbar pegada al suelo. Brazos en W con codos y dorso de las manos tocando el suelo; deslízalos hasta formar una Y y vuelve despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const floorChestStretch = {id: "chest-floor", name: "Estiramiento de pecho en el suelo", icon: "figure.cooldown",
+        howTo: "Boca abajo, un brazo estirado en cruz con la palma en el suelo. Gira el cuerpo hacia el otro lado, ayudándote con la otra mano, hasta notar el estiramiento en el pecho. El tiempo es por lado.",
+        easier: "Gira menos."}
+
+
     const library = [
         jumpingJacks,
         squats,
@@ -3282,16 +3492,10 @@ const EXERCISES = (() => {
         superman,
         climbers,
         lunges,
-        chairDips,
         burpees,
-        invertedRow,
-        bulgarian,
         hollow,
         shadowBoxing,
         sprawl,
-        breakfallBack,
-        breakfallSide,
-        roll,
         mobility,
         hipStretch,
         hamstring,
@@ -3299,29 +3503,14 @@ const EXERCISES = (() => {
         warmJog,
         easyRun,
         strides,
-        balance,
-        precision,
-        stepUps,
         quadruped,
-        inclinePushup,
         kneePushup,
-        declinePushup,
         diamondPushup,
         archerPushup,
         pike,
-        pikeElevated,
-        towelRow,
-        rowFeetUp,
-        towelRowOneArm,
-        deadHang,
-        negativePullup,
-        assistedPullup,
-        pullup,
-        sitToStand,
         reverseLunge,
         jumpSquat,
         pauseSquat,
-        pistolBox,
         singleLegBridge,
         singleLegRDL,
         deadBug,
@@ -3333,6 +3522,18 @@ const EXERCISES = (() => {
         kneeStrikes,
         slips,
         briskWalk,
+        chinTuck,
+        scapSqueeze,
+        pausePushup,
+        floorDips,
+        proneRow,
+        proneYTW,
+        backWidow,
+        supermanPull,
+        splitSquat,
+        shrimpSquat,
+        floorAngel,
+        floorChestStretch,
     ]
 
   return library;
@@ -3357,7 +3558,7 @@ const MOTIONS = (() => {
             [50, 7, 50, 15, 50, 42, 52.4, 1.2, 53.6, -11.7, 53.6, 1.5, 55.9, -11.3, 50.6, 60, 49.4, 77.9, 49.4, 60, 47.5, 77.9],
             [58.9, 43.9, 54.7, 50.7, 40.4, 73.6, 68.7, 50.7, 81.7, 50.7, 68.7, 51.9, 81.6, 53.1, 58.3, 75.2, 52, 92, 58.2, 76.5, 49, 92],
         ]},
-        {id: "lunge", seconds: 2.4, exercises: ["lunge", "lunge-back"], props: [], frames: [
+        {id: "lunge", seconds: 2.4, exercises: ["lunge", "lunge-back", "split-squat"], props: [], frames: [
             [50, 21, 50, 29, 50, 56, 50, 43, 50, 56, 48.5, 42.9, 47.2, 55.9, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
             [50, 35, 50, 43, 50, 70, 51, 57, 51.9, 69.9, 49, 57, 48.1, 69.9, 67.5, 74.1, 66, 92, 45.8, 87.5, 28, 90],
         ]},
@@ -3419,6 +3620,22 @@ const MOTIONS = (() => {
             [50, 21, 50, 29, 50, 56, 52.4, 42.8, 54.7, 55.6, 51, 43, 51.9, 56, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
             [50, 21, 50, 29, 50, 56, 59, 39.7, 70.3, 46.2, 57.8, 40.6, 68.3, 48.3, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
         ]},
+        {id: "chin-tuck", seconds: 3.0, exercises: ["chin-tuck"], props: [], frames: [
+            [50, 21, 50, 29, 50, 56, 50, 43, 50, 56, 48.5, 42.9, 47.2, 55.9, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+            [45, 22, 50, 29, 50, 56, 50, 43, 50, 56, 48.5, 42.9, 47.2, 55.9, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+        ]},
+        {id: "wall-angel", seconds: 3.6, exercises: ["wall-angel", "floor-angel"], props: [], frames: [
+            [50, 21, 50, 29, 50, 56, 63.8, 31.4, 68.2, 19.2, 36.2, 31.4, 31.8, 19.2, 51.3, 74, 52.5, 91.9, 48.7, 74, 47.5, 91.9],
+            [50, 21, 50, 29, 50, 56, 53.6, 15.5, 54.8, 2.5, 46.4, 15.5, 45.2, 2.5, 51.3, 74, 52.5, 91.9, 48.7, 74, 47.5, 91.9],
+        ]},
+        {id: "door-stretch", seconds: 4.0, exercises: ["door-stretch"], props: [38, 18, 38, 92], frames: [
+            [50, 21, 50, 29, 50, 56, 36.2, 31.5, 36.2, 44.5, 36.1, 30.5, 35.2, 43.5, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+            [53, 21, 53, 29, 53, 56, 39.2, 31.5, 39.2, 44.5, 39.1, 30.5, 38.2, 43.5, 53.6, 74, 54.3, 92, 51.7, 74, 50.5, 91.9],
+        ]},
+        {id: "scap-squeeze", seconds: 2.4, exercises: ["scap-squeeze"], props: [], frames: [
+            [50, 21, 50, 29, 50, 56, 52.4, 42.8, 65.4, 42.8, 51, 43, 63.9, 44.3, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+            [50, 21, 50, 29, 50, 56, 44.1, 41.7, 56.6, 45.1, 42.8, 41, 54.9, 45.7, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+        ]},
         {id: "mobility", seconds: 2.4, exercises: ["mobility"], props: [], frames: [
             [50, 21, 50, 29, 50, 56, 50, 43, 50, 56, 50, 15, 50, 2, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
             [50, 21, 50, 29, 50, 56, 64, 29, 77, 29, 36, 29, 23, 29, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
@@ -3437,7 +3654,7 @@ const MOTIONS = (() => {
             [42.5, 54, 40.5, 61.8, 34, 88, 54.5, 61.8, 67.5, 61.8, 54.5, 62.3, 67.5, 62.7, 52, 88, 70, 88, 52, 87.4, 70, 86.7],
             [66.9, 76, 59.4, 78.8, 34, 88, 73.4, 78.8, 86.4, 78.8, 73.4, 79.3, 86.4, 79.7, 52, 88, 70, 88, 52, 87.4, 70, 86.7],
         ]},
-        {id: "pushup", seconds: 2.0, exercises: ["pushup", "pushup-diamond", "pushup-archer"], props: [], frames: [
+        {id: "pushup", seconds: 2.0, exercises: ["pushup", "pushup-diamond", "pushup-archer", "pushup-pause"], props: [], frames: [
             [76.1, 61.6, 68.9, 65, 44.5, 76.6, 69.6, 79, 70.9, 91.9, 69.1, 79, 69.9, 92, 28.4, 84.7, 12, 92, 29.7, 86.8, 12.5, 92],
             [82.3, 81.9, 74.4, 83, 47.6, 86.9, 60.4, 84.3, 70.9, 92, 60.4, 83.2, 69.9, 92, 29.9, 89.8, 12, 92, 30.5, 92.4, 12.5, 92],
         ]},
@@ -3515,6 +3732,36 @@ const MOTIONS = (() => {
             [69, 88, 61, 88, 34, 88, 75, 88, 88, 88, 75, 88.5, 88, 88.9, 16, 88, -2, 88, 16, 87.4, -2, 86.7],
             [68.7, 81.5, 60.9, 82.9, 34, 85.8, 74.5, 80, 87.2, 76.9, 74.6, 80.5, 87.4, 77.8, 16.2, 88.3, -1.4, 92, 16.1, 87.6, -1.6, 90.8],
         ]},
+        {id: "row-prone", seconds: 2.2, exercises: ["row-prone"], props: [], frames: [
+            [78.8, 88, 70.9, 88.9, 44, 91.6, 84.1, 84.4, 96.4, 80.2, 84.1, 84.4, 96.4, 80.2, 26, 91.6, 8, 91.6, 26, 91, 8, 90.3],
+            [78.8, 88, 70.9, 88.9, 44, 91.6, 57.1, 86.5, 70, 85.4, 57.1, 86.5, 70, 85.4, 26, 91.6, 8, 91.6, 26, 91, 8, 90.3],
+        ]},
+        {id: "ytw", seconds: 3.0, exercises: ["ytw"], props: [], frames: [
+            [78.9, 88, 71, 88.5, 44, 90, 84.6, 85.4, 97.3, 82.4, 84.6, 85.4, 97.3, 82.4, 26, 90, 8, 90, 26, 89.4, 8, 88.8],
+            [78.6, 86.9, 70.7, 88.2, 44, 92, 83.4, 82.3, 95.2, 76.8, 83.4, 82.3, 95.2, 76.8, 26, 92, 8, 92, 26, 91.4, 8, 90.7],
+            [78.9, 88, 71, 88.5, 44, 90, 84.6, 85.4, 97.3, 82.4, 84.6, 85.4, 97.3, 82.4, 26, 90, 8, 90, 26, 89.4, 8, 88.8],
+            [78.8, 88, 70.9, 88.9, 44, 91.6, 57.1, 86.5, 70, 85.4, 57.1, 86.5, 70, 85.4, 26, 91.6, 8, 91.6, 26, 91, 8, 90.3],
+        ]},
+        {id: "superman-pull", seconds: 2.2, exercises: ["superman-pull"], props: [], frames: [
+            [78.7, 82, 70.8, 83.2, 44, 86.4, 83.8, 77.9, 95.8, 73.1, 83.8, 77.9, 95.8, 73.1, 26.2, 88.9, 8.4, 92, 26.1, 88.3, 8.3, 90.8],
+            [78.7, 82, 70.8, 83.2, 44, 86.4, 57, 80.7, 70, 79.6, 57, 80.7, 70, 79.6, 26.2, 88.9, 8.4, 92, 26.1, 88.3, 8.3, 90.8],
+        ]},
+        {id: "chest-floor", seconds: 4.0, exercises: ["chest-floor"], props: [], frames: [
+            [79, 88, 71, 88.3, 44, 89.2, 84.8, 85.8, 97.6, 83.6, 84.8, 85.8, 97.6, 83.6, 26, 89.2, 8, 89.2, 26, 88.6, 8, 88],
+            [78.9, 88, 70.9, 88.6, 44, 90.4, 84.5, 85.1, 97.1, 81.9, 84.5, 85.1, 97.1, 81.9, 26, 90.4, 8, 90.4, 26, 89.8, 8, 89.1],
+        ]},
+        {id: "dips-floor", seconds: 2.2, exercises: ["dips-floor"], props: [], frames: [
+            [37.7, 50.4, 38.4, 58.4, 44, 84.8, 35.4, 72.1, 33.3, 84.9, 35, 72, 32.6, 84.8, 55.3, 98.8, 72, 92, 54.6, 99.4, 71, 92],
+            [37.7, 39.6, 38.4, 47.6, 44, 74, 36, 61.4, 34.5, 74.3, 35.7, 61.3, 34, 74.2, 54.3, 88.8, 72, 92, 53.2, 89.5, 71, 92],
+        ]},
+        {id: "back-widow", seconds: 2.4, exercises: ["back-widow"], props: [], frames: [
+            [77, 78.8, 69, 78.8, 42, 78.8, 64.2, 92, 66.5, 79.2, 63.3, 91.6, 66.5, 79, 29.8, 65.6, 22, 81.8, 30.1, 65.3, 23, 81.8],
+            [75.8, 76.4, 68.2, 78.8, 42, 85.4, 63.4, 92, 65.7, 79.2, 62.5, 91.6, 65.6, 79, 29.8, 72.1, 22, 88.4, 30.1, 71.8, 23, 88.4],
+        ]},
+        {id: "shrimp", seconds: 2.8, exercises: ["shrimp"], props: [], frames: [
+            [46, 21, 46, 29, 46, 56, 60, 29, 73, 29, 59.9, 30.2, 72.9, 31.4, 49.4, 73.7, 51.9, 91.5, 41.3, 73.4, 23.6, 70.3],
+            [58.5, 46.3, 54.3, 53.1, 40, 76, 68.3, 53.1, 81.3, 53.1, 68.3, 54.3, 81.2, 55.5, 58, 75, 52, 92, 29.7, 90.7, 11.9, 87.6],
+        ]},
         {id: "towel-row", seconds: 2.2, exercises: ["row-towel", "row-towel-one"], props: [90, 20, 90, 92, 76, 44, 90, 44], frames: [
             [43.1, 27.1, 46.4, 34.4, 57.4, 59.1, 59.6, 39.1, 72.1, 42.7, 59.4, 39.5, 71.8, 43.5, 65.1, 75.4, 72, 92, 65.3, 75.3, 72.4, 91.8],
             [62.1, 21.7, 63.2, 29.6, 67, 56.4, 63, 43.6, 76, 44, 63.1, 43.6, 76, 45, 69.9, 74.1, 72, 92, 70.2, 74.1, 72.5, 91.9],
@@ -3570,4 +3817,156 @@ const MOTIONS = (() => {
     ]
 
   return all();
+})();
+
+const GLOW = (() => {
+    const intro = "Tu glow up en serio: cada mes te haces las mismas fotos y medidas, y la app te compara contigo mismo. Te da una puntuación de lo que depende de ti (físico, hábitos, cuidado, imagen y mente), tu potencial a 90 días y qué es lo que más te va a subir la nota."
+
+    const honesty = "La puntuación no mide lo guapo que eres: eso no se puede medir con justicia y no depende de ti. Mide lo que sí puedes cambiar. Un 10 no es tener la cara de un modelo, es estar haciendo todo lo que está en tu mano."
+
+    const privacy = "Las fotos se guardan solo en este dispositivo. No se suben a ningún sitio y no van en la copia de seguridad. Solo si pides el análisis con IA se envían dos fotos a Groq, y la app te lo pregunta antes."
+
+    const healthy = "Compárate contigo, no con las redes. Si tu aspecto te obsesiona, revisas el espejo muchas veces al día o te sientes peor con cada foto, para y háblalo con un profesional: es más común de lo que crees y tiene tratamiento."
+
+    const interval = 28
+
+    const poses = [
+        {id: "frente", title: "De frente", icon: "figure.stand",
+                 howTo: "De pie, pies al ancho de caderas, brazos relajados a los lados. Sin meter tripa ni sacar pecho: tu postura normal."},
+        {id: "perfil", title: "De perfil", icon: "figure.walk",
+                 howTo: "De lado, mirando al frente, brazos relajados. Es la foto que mejor enseña la postura y la tripa."},
+        {id: "espalda", title: "De espaldas", icon: "figure.stand.line.dotted.figure.stand",
+                 howTo: "De espaldas a la cámara, brazos a los lados. Enseña hombros, espalda y postura."},
+        {id: "cara", title: "Cara", icon: "face.smiling",
+                 howTo: "De frente, a la altura de los ojos, cara relajada y luego una sonrisa natural. Sin filtros."},
+    ]
+
+    const photoTips = [
+        "Siempre en el **mismo sitio, a la misma hora y con la misma luz** (mejor luz de ventana, de frente).",
+        "**Ropa ajustada o bañador**, la misma cada mes. La ropa ancha esconde los cambios.",
+        "**Móvil a la altura del pecho** y a unos 2 metros, apoyado y con el temporizador. Nada de selfies desde arriba.",
+        "**Sin filtros, sin hinchar músculo y sin meter tripa.** Si haces trampa, solo te engañas a ti.",
+        "Por la mañana y en ayunas, igual que el peso.",
+    ]
+
+    const pillars = [
+        {id: "fisico", title: "Físico", icon: "figure.strengthtraining.traditional", weight: 30, gain: 0.45,
+                   detail: "Cintura respecto a tu altura, forma en V (hombros y cintura), tu test físico y la constancia en el entreno."},
+        {id: "habitos", title: "Hábitos", icon: "checklist", weight: 25, gain: 0.8,
+                   detail: "Cumplir tu plan diario, dormir a tu hora y, si lo usas, el reinicio."},
+        {id: "cuidado", title: "Cuidado", icon: "drop.fill", weight: 20, gain: 0.7,
+                   detail: "Piel, pelo y barba, dientes y sonrisa."},
+        {id: "imagen", title: "Imagen", icon: "tshirt.fill", weight: 15, gain: 0.65,
+                   detail: "Estilo y postura: cómo te queda la ropa y cómo te plantas."},
+        {id: "mente", title: "Mente", icon: "brain.head.profile", weight: 10, gain: 0.6,
+                   detail: "Entrenamiento mental, energía y cómo te sientes con tu imagen."},
+    ]
+
+    const questions = [
+        {id: "piel", pillar: "cuidado", text: "¿Cómo ves tu piel?", low: "Granos, rojeces o muy seca", high: "Limpia y cuidada"},
+        {id: "pelo", pillar: "cuidado", text: "Pelo, barba y cejas", low: "Sin cuidar", high: "Corte y barba definidos"},
+        {id: "sonrisa", pillar: "cuidado", text: "Dientes y sonrisa", low: "Me da vergüenza sonreír", high: "Sonrío sin pensarlo"},
+        {id: "estilo", pillar: "imagen", text: "Tu ropa", low: "Me queda mal o no me representa", high: "Me queda bien y me gusta"},
+        {id: "postura", pillar: "imagen", text: "Tu postura", low: "Hombros caídos y encorvado", high: "Recto y con el pecho abierto"},
+        {id: "energia", pillar: "mente", text: "Tu energía este mes", low: "Siempre cansado", high: "Con energía todo el día"},
+        {id: "confianza", pillar: "mente", text: "Cómo te sientes con tu imagen", low: "Mal, evito los espejos", high: "Bien, me gusto"},
+    ]
+
+    const levers = [
+        {id: "cintura", pillar: "fisico", title: "Baja cintura",
+                  detail: "Es lo que más cambia cómo te ves. Haz todas las sesiones del plan, sigue tus calorías de Nutrición y camina a diario. Ritmo sano: 1–2 cm de cintura al mes."},
+        {id: "forma", pillar: "fisico", title: "Ensancha hombros y espalda",
+                  detail: "La forma en V se construye con empuje y tirón, también sin material. Rehaz el cuestionario del plan y marca «Pecho y brazos» y «Espalda» como zonas a reforzar."},
+        {id: "test", pillar: "fisico", title: "Mejora tu test físico",
+                  detail: "Haz el test cada 4 semanas. Flexiones, plancha y burpees suben solas si cumples el plan."},
+        {id: "constancia", pillar: "fisico", title: "No te saltes sesiones",
+                  detail: "La constancia vale más que la sesión perfecta. Si un día no puedes, pide al entrenador IA una versión de 15 minutos."},
+        {id: "dia", pillar: "habitos", title: "Cumple tu plan diario",
+                  detail: "Llega al 80 % del plan de Base cada día. Empieza por lo más fácil para coger inercia."},
+        {id: "sueno", pillar: "habitos", title: "Duerme 7–9 horas",
+                  detail: "Dormir poco hincha la cara, marca ojeras y da hambre. Misma hora todos los días y el móvil solo como despertador."},
+        {id: "reinicio", pillar: "habitos", title: "Sigue con el reinicio",
+                  detail: "Cada día libre suma energía y foco. Si recaes, márcalo y vuelve a empezar esa misma noche."},
+        {id: "piel", pillar: "cuidado", title: "Rutina de piel mañana y noche",
+                  detail: "Limpiador suave, hidratante y protector solar por la mañana. 3 minutos que se notan en un mes. Si tienes acné, tu médico de cabecera te puede derivar al dermatólogo."},
+        {id: "pelo", pillar: "cuidado", title: "Barbero y barba definida",
+                  detail: "Un buen corte cada 3–5 semanas y la barba con líneas limpias (o afeitado limpio) cambian la cara más que cualquier otra cosa en un día."},
+        {id: "sonrisa", pillar: "cuidado", title: "Dientes y sonrisa",
+                  detail: "Cepillado 2 veces al día, hilo dental por la noche y revisión en el dentista una vez al año."},
+        {id: "estilo", pillar: "imagen", title: "Ropa de tu talla",
+                  detail: "No hace falta ropa cara: básicos que te queden bien de hombros y largo, en negro, gris, blanco y azul marino. Lee la lección de estilo."},
+        {id: "postura", pillar: "imagen", title: "5 minutos de postura al día",
+                  detail: "La sesión de Postura del plan diario: barbilla atrás, hombros abajo y pecho abierto. Te hace parecer más alto y seguro."},
+        {id: "mente", pillar: "mente", title: "Entrenamiento mental a diario",
+                  detail: "La práctica de cada mañana. La seguridad se nota más que cualquier cambio físico."},
+        {id: "animo", pillar: "mente", title: "Energía y confianza",
+                  detail: "Sol por la mañana, entrenar y dormir bien suben la energía. Escribe en la Bitácora 3 cosas que te gustan de ti cada semana."},
+    ]
+
+
+    const skinMorning = {id: "glow-piel-am", block: "manana", kind: "glow", title: "Piel: limpiar, hidratar y protector solar",
+                                       detail: "Agua tibia y limpiador suave, una crema hidratante y protector solar SPF 30 o más, también en invierno.",
+                                       minutes: 3, workout: null}
+    const posture = {id: "glow-postura", block: "tarde", kind: "glow", title: "Postura: 5 minutos",
+                                   detail: "Barbilla atrás, ángeles en el suelo y estiramiento de pecho, sin material. Se marca sola al hacer la sesión.",
+                                   minutes: 5, workout: "postura"}
+    const skinNight = {id: "glow-piel-pm", block: "noche", kind: "glow", title: "Piel de noche y dientes",
+                                     detail: "Limpiar la cara, hidratar, cepillarte los dientes y pasar el hilo dental.",
+                                     minutes: 4, workout: null}
+    const weeklyCare = {id: "glow-cuidado", block: "tarde", kind: "glow", title: "Cuidado semanal",
+                                      detail: "Uñas de manos y pies, repasar barba y cuello, cejas (solo los pelos sueltos del entrecejo) y lavar la toalla de la cara. Cada 3–5 semanas, barbero.",
+                                      minutes: 15, workout: null}
+    const review = {id: "glow-revision", block: "manana", kind: "glow", title: "Revisión mensual de glow up",
+                                  detail: "Fotos, medidas y unas preguntas rápidas. Toca hoy: la app te comparará con el mes pasado.",
+                                  minutes: 10, workout: null}
+
+    const daily = [skinMorning, posture, skinNight]
+
+
+    const productsIntro = "Hazle una foto a la etiqueta de cada producto que usas (mejor la parte de atrás, donde vienen los ingredientes). La IA lo lee y te dice si te conviene para tu piel o tu pelo, cómo usarlo y qué cambiar. Con todos, la app monta tu rutina de mañana, de noche y de la ducha."
+
+    const productsWarning = "Las recomendaciones son orientativas y no sustituyen a un dermatólogo. Antes de usar un producto nuevo con activos (ácidos, retinol, vitamina C), pruébalo 2 días en una zona pequeña del cuello. Si tienes acné fuerte, eccema o caída de pelo, pide cita con tu médico."
+
+    const skinTypes = ["Normal", "Grasa", "Seca", "Mixta", "Sensible"]
+    const skinConcerns = ["Acné o granos", "Puntos negros", "Brillos", "Piel seca o tirante", "Rojeces", "Manchas", "Ojeras"]
+    const hairTypes = ["Liso", "Ondulado", "Rizado", "Rapado o muy corto"]
+    const hairConcerns = ["Graso", "Seco o encrespado", "Caspa", "Caída o entradas", "Barba irregular o con picor"]
+
+    const slots = ["manana", "noche", "ducha", "semanal"]
+    const slotTitles = ["Mañana", "Noche", "En la ducha", "1–2 veces por semana"]
+
+    const productKinds = [
+        {id: "limpiador", title: "Limpiador facial", icon: "drop.fill", slots: ["manana", "noche"], order: 1,
+                        howTo: "Con agua tibia, masajea 30 segundos y aclara. Seca dando toquecitos con una toalla limpia, sin frotar."},
+        {id: "exfoliante", title: "Exfoliante o ácidos", icon: "sparkles", slots: ["semanal"], order: 2,
+                        howTo: "1 o 2 noches por semana, después de limpiar. No lo mezcles con retinol la misma noche y usa protector solar al día siguiente."},
+        {id: "serum", title: "Sérum o tratamiento", icon: "eyedropper", slots: ["manana", "noche"], order: 3,
+                        howTo: "2 o 3 gotas con la cara seca, antes de la crema. Vitamina C por la mañana; retinol solo por la noche."},
+        {id: "contorno", title: "Contorno de ojos", icon: "eye", slots: ["manana", "noche"], order: 4,
+                        howTo: "Una cantidad como un grano de arroz para los dos ojos, a toquecitos con el dedo anular."},
+        {id: "hidratante", title: "Crema hidratante", icon: "circle.lefthalf.filled", slots: ["manana", "noche"], order: 5,
+                        howTo: "Una cantidad como un garbanzo para toda la cara y el cuello, con la piel aún un poco húmeda."},
+        {id: "protector", title: "Protector solar", icon: "sun.max.fill", slots: ["manana"], order: 6,
+                        howTo: "El último paso de la mañana: dos dedos de producto para cara y cuello, todos los días. Repón cada 2 horas si estás al sol."},
+        {id: "champu", title: "Champú", icon: "shower.fill", slots: ["ducha"], order: 10,
+                        howTo: "Solo en el cuero cabelludo, masajeando con las yemas (no las uñas). Si tienes el pelo graso, a diario o cada dos días; si no, 2–3 veces por semana."},
+        {id: "acondicionador", title: "Acondicionador o mascarilla", icon: "scissors", slots: ["ducha"], order: 11,
+                        howTo: "De medios a puntas, nunca en la raíz. Déjalo 1–2 minutos y aclara con agua fresca."},
+        {id: "gel", title: "Gel de ducha", icon: "bubbles.and.sparkles.fill", slots: ["ducha"], order: 12,
+                        howTo: "Poca cantidad en axilas, ingles y pies. Agua templada, no muy caliente, y ducha corta."},
+        {id: "peinado", title: "Producto de peinado", icon: "wind", slots: ["manana"], order: 20,
+                        howTo: "Con el pelo seco o casi seco, una cantidad como un guisante: caliéntalo entre las manos y repártelo de atrás hacia delante."},
+        {id: "barba", title: "Aceite o bálsamo de barba", icon: "mustache.fill", slots: ["manana"], order: 21,
+                        howTo: "3 o 4 gotas con la barba limpia y seca, masajeando hasta la piel. Peina después para darle forma."},
+        {id: "desodorante", title: "Desodorante o perfume", icon: "aqi.medium", slots: ["manana"], order: 22,
+                        howTo: "Desodorante con la piel bien seca. Perfume: 1 o 2 pulverizaciones en cuello o muñecas, sin frotar."},
+        {id: "dientes", title: "Pasta de dientes o enjuague", icon: "mouth.fill", slots: ["manana", "noche"], order: 30,
+                        howTo: "Pasta con flúor, 2 minutos, mañana y noche. Escupe pero no enjuagues con agua para que el flúor actúe. Hilo dental por la noche."},
+        {id: "otro", title: "Otro", icon: "shippingbox.fill", slots: ["manana"], order: 40,
+                        howTo: "Sigue las instrucciones del envase y prueba primero en una zona pequeña."},
+    ]
+
+    const essentials = ["limpiador", "hidratante", "protector", "champu", "dientes"]
+
+  return { intro, honesty, privacy, healthy, interval, poses, photoTips, pillars, questions, levers, review, weeklyCare, daily, productsIntro, productsWarning, skinTypes, skinConcerns, hairTypes, hairConcerns, slots, slotTitles, productKinds, essentials };
 })();

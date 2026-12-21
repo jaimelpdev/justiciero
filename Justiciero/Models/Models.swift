@@ -377,7 +377,7 @@ enum DayBlock: String, CaseIterable {
 }
 
 enum HabitKind: String {
-    case habito, entreno, dojo, leccion, mision, kim, escenario, bitacora, test, salida, voluntariado, descanso, ruta, mental, reinicio
+    case habito, entreno, dojo, leccion, mision, kim, escenario, bitacora, test, salida, voluntariado, descanso, ruta, mental, reinicio, glow
 
     /// Las tareas de estos tipos se marcan solas al hacerlas en la app.
     var isAutomatic: Bool {
@@ -541,4 +541,55 @@ struct Motion: Identifiable {
     /// Objetos fijos (silla, barra, mesa) como segmentos x1, y1, x2, y2.
     let props: [Double]
     let frames: [[Double]]
+}
+
+// MARK: - Glow up
+
+/// Foto de la revisión mensual (frente, perfil, espalda, cara).
+struct GlowPose: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let icon: String
+    let howTo: String
+}
+
+/// Pregunta de autoevaluación del 1 al 5.
+struct GlowQuestion: Identifiable, Hashable {
+    let id: String
+    let pillar: String
+    let text: String
+    let low: String
+    let high: String
+}
+
+/// Pilar de la puntuación de glow up.
+struct GlowPillar: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let icon: String
+    /// Peso en la puntuación total (los pesos suman 100).
+    let weight: Int
+    /// Cuánto puede subir en 90 días, de 0 a 1, del margen que le queda.
+    let gain: Double
+    let detail: String
+}
+
+/// Tipo de producto de cuidado personal y cuándo se usa en la rutina.
+struct GlowProductKind: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let icon: String
+    /// "manana", "noche", "ducha" o "semanal".
+    let slots: [String]
+    /// Orden dentro de la rutina (de menor a mayor).
+    let order: Int
+    let howTo: String
+}
+
+/// Palanca de mejora: qué hacer cuando un componente de la puntuación está bajo.
+struct GlowLever: Identifiable, Hashable {
+    let id: String
+    let pillar: String
+    let title: String
+    let detail: String
 }

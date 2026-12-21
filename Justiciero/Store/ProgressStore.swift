@@ -27,6 +27,8 @@ struct WorkoutLog: Codable, Identifiable {
     var workoutID: String
     var name: String
     var minutes: Int
+    /// Cómo te resultó: 1 fácil, 2 bien, 3 muy duro (nil si no lo dijiste).
+    var feel: Int?
 }
 
 enum JournalKind: String, Codable, CaseIterable, Identifiable {
@@ -95,6 +97,15 @@ struct AppState: Codable {
     var weights: [WeightEntry] = []
     /// Sesiones adaptadas por el entrenador IA (clave: día "20261110").
     var aiSessions: [String: AISession] = [:]
+    /// Inicio del glow up (nil si no lo has empezado) y revisiones mensuales.
+    var glowStart: Date?
+    var glowCheckins: [GlowCheckin] = []
+    /// Último entreno con el que se mostró (o descartó) la sugerencia de cambiar de nivel.
+    var levelSuggestionSeen: String?
+    /// Tipo de piel y pelo, productos que usas y la última revisión de tu rutina.
+    var careProfile: CareProfile?
+    var products: [GlowProduct] = []
+    var routineReview: RoutineReview?
 
     init() {}
 
@@ -122,6 +133,12 @@ struct AppState: Codable {
         trainingPlan = try? c.decodeIfPresent(PlanAnswers.self, forKey: .trainingPlan)
         weights = try c.decodeIfPresent([WeightEntry].self, forKey: .weights) ?? []
         aiSessions = (try? c.decodeIfPresent([String: AISession].self, forKey: .aiSessions)) ?? [:]
+        glowStart = try c.decodeIfPresent(Date.self, forKey: .glowStart)
+        glowCheckins = (try? c.decodeIfPresent([GlowCheckin].self, forKey: .glowCheckins)) ?? []
+        levelSuggestionSeen = try c.decodeIfPresent(String.self, forKey: .levelSuggestionSeen)
+        careProfile = try? c.decodeIfPresent(CareProfile.self, forKey: .careProfile)
+        products = (try? c.decodeIfPresent([GlowProduct].self, forKey: .products)) ?? []
+        routineReview = try? c.decodeIfPresent(RoutineReview.self, forKey: .routineReview)
     }
 }
 
@@ -166,6 +183,7 @@ final class ProgressStore: ObservableObject {
     }
 
     func reset() {
+        GlowPhotos.deleteAll()
         state = AppState()
         UserDefaults.standard.removeObject(forKey: "plan.prompted")
     }
@@ -178,7 +196,7 @@ final class ProgressStore: ObservableObject {
         return f
     }()
 
-    private func markActive(_ date: Date = .now) {
+    func markActive(_ date: Date = .now) {
         state.activeDays.insert(Self.dayFormatter.string(from: date))
     }
 
@@ -305,11 +323,55 @@ final class ProgressStore: ObservableObject {
 
     // MARK: Entreno
 
-    func logWorkout(_ workout: Workout, minutes: Int) {
-        state.workouts.insert(WorkoutLog(workoutID: workout.id, name: workout.name, minutes: minutes), at: 0)
+    func logWorkout(_ workout: Workout, minutes: Int, feel: Int? = nil) {
+        state.workouts.insert(WorkoutLog(workoutID: workout.id, name: workout.name, minutes: minutes, feel: feel), at: 0)
         state.xp += XP.workout
         markActive()
-        markHabit(.entreno)
+        // Solo las sesiones del plan cuentan como el entreno del día; la postura marca su rutina.
+        if workout.id.hasPrefix("plan-") { markHabit(.entreno) }
+        if workout.id == Workout.postura.id { state.habitLog[Self.dayKey(.now), default: []].insert(Glow.posture.id) }
+    }
+
+    /// Guarda cómo te resultó el último registro de ese entreno.
+    func setFeel(_ feel: Int, for workout: Workout) {
+        guard let i = state.workouts.firstIndex(where: { $0.workoutID == workout.id }) else { return }
+        state.workouts[i].feel = feel
+    }
+
+    enum LevelSuggestion { case up, down }
+
+    /// Sugiere subir de nivel tras 3 sesiones del plan fáciles seguidas, o bajar tras 2 muy duras.
+    var levelSuggestion: LevelSuggestion? {
+        guard let plan = state.trainingPlan else { return nil }
+        let rated = state.workouts.filter { $0.workoutID.hasPrefix("plan-") && $0.feel != nil }
+        guard let newest = rated.first, newest.id.uuidString != state.levelSuggestionSeen else { return nil }
+        if plan.level < 3, rated.count >= 3, rated.prefix(3).allSatisfy({ $0.feel == 1 }) { return .up }
+        if plan.level > 0, rated.count >= 2, rated.prefix(2).allSatisfy({ $0.feel == 3 }) { return .down }
+        return nil
+    }
+
+    func dismissLevelSuggestion(apply: Bool) {
+        if apply, let suggestion = levelSuggestion { adjustLevel(suggestion == .up ? 1 : -1) }
+        state.levelSuggestionSeen = state.workouts.first { $0.workoutID.hasPrefix("plan-") && $0.feel != nil }?.id.uuidString
+    }
+
+    /// Entrenos registrados en cada una de las últimas semanas (de la más antigua a la actual).
+    struct WeekStat: Identifiable {
+        let start: Date
+        let count: Int
+        let minutes: Int
+        var id: Date { start }
+    }
+
+    func weeklyWorkouts(weeks: Int = 8) -> [WeekStat] {
+        let calendar = Calendar.current
+        guard let thisWeek = currentWeekDays.first else { return [] }
+        return (0..<weeks).reversed().compactMap { back in
+            guard let start = calendar.date(byAdding: .day, value: -7 * back, to: thisWeek),
+                  let end = calendar.date(byAdding: .day, value: 7, to: start) else { return nil }
+            let logs = state.workouts.filter { $0.date >= start && $0.date < end }
+            return WeekStat(start: start, count: logs.count, minutes: logs.reduce(0) { $0 + $1.minutes })
+        }
     }
 
     func doneToday(_ workout: Workout) -> Bool {
@@ -590,11 +652,18 @@ final class ProgressStore: ObservableObject {
         items.removeAll { $0.kind == .entreno || $0.id == "trote" }
         if state.trainingPlan == nil {
             items.append(HabitItem(id: "plan", block: .tarde, kind: .entreno, title: "Crea tu plan de entreno",
-                                   detail: "9 preguntas y la app te dirá qué entrenar cada día, con progresión semana a semana.",
+                                   detail: "8 preguntas y la app te dirá qué entrenar cada día, con progresión semana a semana.",
                                    minutes: 5, workout: nil))
         } else if let session = planSession(on: date) {
             items.append(HabitItem(id: "plan", block: .tarde, kind: .entreno, title: session.name,
                                    detail: session.focus, minutes: session.minutes, workout: session.id))
+        }
+        if let start = state.glowStart, date >= Calendar.current.startOfDay(for: start) {
+            items += Glow.daily
+            if index == 6 { items.append(Glow.weeklyCare) }
+            if glowReviewDue(on: date) || state.glowCheckins.contains(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }) {
+                items.append(Glow.review)
+            }
         }
         if index == 6 && testDue(at: date) { items.append(Habits.test) }
         let order = DayBlock.allCases

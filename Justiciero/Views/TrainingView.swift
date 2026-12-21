@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Charts
 
 struct TrainingView: View {
     @EnvironmentObject private var store: ProgressStore
@@ -21,6 +22,7 @@ struct TrainingView: View {
                             }
                             .buttonStyle(PrimaryButtonStyle())
                         }
+                        LevelSuggestionBanner()
                         ProgressionCard(answers: answers, week: max(1, store.planWeek))
                     } else {
                         NavigationLink { PlanQuizView() } label: { PlanCTA() }
@@ -53,8 +55,10 @@ struct TrainingView: View {
                     }
                     .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
 
+                    TrainingStatsCard()
+
                     SectionHeader(title: "Extras para los días de descanso", icon: "leaf.fill")
-                    ForEach([Workout.movilidad, Workout.caidas]) { workout in
+                    ForEach([Workout.postura, Workout.movilidad, Workout.caidas]) { workout in
                         NavigationLink {
                             WorkoutDetailView(workout: workout)
                         } label: {
@@ -214,6 +218,11 @@ struct WorkoutDetailView: View {
                         .font(.caption)
                         .foregroundStyle(Theme.success)
                         .frame(maxWidth: .infinity)
+                    if justLogged {
+                        Text("¿Qué tal te ha resultado?").font(.subheadline.bold()).frame(maxWidth: .infinity)
+                        FeelPicker(feel: Binding(get: { store.state.workouts.first { $0.workoutID == shown.id }?.feel ?? 0 },
+                                                 set: { store.setFeel($0, for: shown) }))
+                    }
                 }
             }
             .padding()
@@ -244,6 +253,9 @@ struct WorkoutSessionView: View {
     @State private var timerRunning = false
     @State private var startDate = Date.now
     @State private var saved = false
+    @State private var feel = 2
+    @AppStorage("workout.voice") private var voice = true
+    @State private var coach = Coach()
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -280,11 +292,18 @@ struct WorkoutSessionView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Salir") { dismiss() }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        voice.toggle()
+                        coach.enabled = voice
+                    } label: { Image(systemName: voice ? "speaker.wave.2.fill" : "speaker.slash.fill") }
+                }
                 if stage != .finished {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Terminar") {
                             timerRunning = false
                             stage = .finished
+                            coach.sayPlain("Sesión terminada.")
                         }
                     }
                 }
@@ -292,6 +311,7 @@ struct WorkoutSessionView: View {
         }
         .onAppear {
             startDate = .now
+            coach.enabled = voice
             prepareWork()
             UIApplication.shared.isIdleTimerDisabled = true
         }
@@ -367,10 +387,13 @@ struct WorkoutSessionView: View {
             Text("Cada sesión te acerca un paso más. Hidrátate y estira.")
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
+            Text("¿Qué tal te ha resultado?").font(.headline)
+            FeelPicker(feel: $feel)
+                .padding(.horizontal, 24)
             Button(saved ? "Guardado" : "Registrar sesión (+\(XP.workout) XP)") {
                 guard !saved else { return }
                 let minutes = max(1, Int(Date.now.timeIntervalSince(startDate) / 60))
-                store.logWorkout(workout, minutes: minutes)
+                store.logWorkout(workout, minutes: minutes, feel: feel)
                 saved = true
                 dismiss()
             }
@@ -390,12 +413,15 @@ struct WorkoutSessionView: View {
         stage = .work
         remaining = block.seconds ?? 0
         timerRunning = false
+        let amount = block.seconds.map { $0 >= 60 ? "\($0 / 60) minutos" : "\($0) segundos" } ?? "\(block.reps ?? "") repeticiones"
+        coach.sayPlain("\(block.exercise.name). Serie \(setIndex + 1) de \(block.sets). \(amount.replacingOccurrences(of: "/lado", with: " por lado")).")
     }
 
     private func tick() {
         guard stage != .finished else { return }
         if stage == .rest || (stage == .work && timerRunning && block.seconds != nil) {
             if remaining > 0 { remaining -= 1 }
+            if remaining == 3 { coach.sayPlain("Tres, dos, uno") }
             if remaining <= 0 {
                 if stage == .work { finishSet() } else { advance() }
             }
@@ -408,11 +434,13 @@ struct WorkoutSessionView: View {
         if isLastSet {
             setIndex = block.sets
             stage = .finished
+            coach.sayPlain("Sesión completada. Buen trabajo.")
             return
         }
         if block.rest > 0 {
             stage = .rest
             remaining = block.rest
+            coach.sayPlain("Descanso. Siguiente: \(nextLabel).")
         } else {
             advance()
         }
@@ -519,5 +547,103 @@ struct DojoCard: View {
         }
         .foregroundStyle(.white)
         .card(Theme.cardHighlight)
+    }
+}
+
+// MARK: - Cómo te ha ido
+
+/// Fácil / Bien / Muy duro: sirve para ajustar el nivel del plan.
+struct FeelPicker: View {
+    @Binding var feel: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            option(1, "Fácil", "face.smiling")
+            option(2, "Bien", "hand.thumbsup.fill")
+            option(3, "Muy duro", "flame.fill")
+        }
+    }
+
+    private func option(_ value: Int, _ label: String, _ icon: String) -> some View {
+        Button {
+            feel = value
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.title3)
+                Text(label).font(.caption.bold())
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background(feel == value ? Theme.accent : Theme.cardHighlight, in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(feel == value ? Color.black : Color.white)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Propone subir o bajar de nivel según cómo te han ido las últimas sesiones.
+struct LevelSuggestionBanner: View {
+    @EnvironmentObject private var store: ProgressStore
+
+    var body: some View {
+        if let suggestion = store.levelSuggestion {
+            VStack(alignment: .leading, spacing: 10) {
+                Label(suggestion == .up ? "Tus últimas 3 sesiones te han resultado fáciles" : "Tus últimas 2 sesiones han sido muy duras",
+                      systemImage: suggestion == .up ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(suggestion == .up ? Theme.success : Theme.info)
+                Text(suggestion == .up ? "¿Subimos de nivel? Los ejercicios pasarán al siguiente escalón desde hoy." : "¿Bajamos un nivel? Mejor progresar con buena técnica que quemarte.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+                HStack(spacing: 10) {
+                    Button(suggestion == .up ? "Subir de nivel" : "Bajar un nivel") { store.dismissLevelSuggestion(apply: true) }
+                        .buttonStyle(PrimaryButtonStyle(color: suggestion == .up ? Theme.success : Theme.info))
+                    Button("Ahora no") { store.dismissLevelSuggestion(apply: false) }
+                        .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
+                }
+            }
+            .card(Theme.cardHighlight)
+        }
+    }
+}
+
+/// Entrenos por semana, minutos del mes y récords del test físico.
+struct TrainingStatsCard: View {
+    @EnvironmentObject private var store: ProgressStore
+
+    var body: some View {
+        let weeks = store.weeklyWorkouts()
+        let monthStart = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
+        let minutes = store.state.workouts.filter { $0.date >= monthStart }.reduce(0) { $0 + $1.minutes }
+        let tests = store.state.tests
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Tus estadísticas", systemImage: "chart.bar.fill").font(.headline).foregroundStyle(Theme.accent)
+            Chart(weeks) { week in
+                BarMark(x: .value("Semana", week.start, unit: .weekOfYear), y: .value("Sesiones", week.count))
+                    .foregroundStyle(Theme.accent)
+            }
+            .frame(height: 120)
+            Text("Sesiones por semana (últimas 8) · \(minutes) min entrenados este mes")
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
+            if !tests.isEmpty {
+                Text("Récords").font(.subheadline.bold())
+                HStack(spacing: 10) {
+                    record("\(tests.map(\.pushups).max() ?? 0)", "flexiones")
+                    record("\(tests.map(\.plankSeconds).max() ?? 0) s", "plancha")
+                    record("\(tests.map(\.burpees).max() ?? 0)", "burpees")
+                    record(tests.compactMap(\.run5kMinutes).min().map { "\($0)'" } ?? "—", "5 km")
+                }
+            }
+        }
+        .card()
+    }
+
+    private func record(_ value: String, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.headline.monospacedDigit())
+            Text(label).font(.caption2).foregroundStyle(Theme.muted)
+        }
+        .frame(maxWidth: .infinity)
     }
 }

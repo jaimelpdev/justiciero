@@ -97,6 +97,12 @@ function defaultState() {
     trainingPlan: null,
     weights: [],
     aiSessions: {},
+    glowStart: null,
+    glowCheckins: [],
+    levelSuggestionSeen: null,
+    careProfile: null,
+    products: [],
+    routineReview: null,
   };
 }
 
@@ -195,8 +201,14 @@ function workoutsThisWeek() {
   return state.workouts.filter((w) => w.date >= monday.getTime()).length;
 }
 const doneToday = (workoutID) => state.workouts.some((w) => w.workoutID === workoutID && dayKey(new Date(w.date)) === dayKey());
-function logWorkout(w, minutes) {
-  commit((s) => { s.workouts.unshift({ id: String(Date.now()), date: Date.now(), workoutID: w.id, name: w.name, minutes }); gainXP(XP.workout); markActive(); markHabit("entreno"); }, false);
+function logWorkout(w, minutes, feel = null) {
+  commit((s) => {
+    s.workouts.unshift({ id: String(Date.now()), date: Date.now(), workoutID: w.id, name: w.name, minutes, feel });
+    gainXP(XP.workout); markActive();
+    // Solo las sesiones del plan cuentan como el entreno del día; la postura marca su rutina.
+    if (w.id.startsWith("plan-")) markHabit("entreno");
+    if (w.id === "postura") { const k = dayKey(); s.habitLog[k] = s.habitLog[k] || []; if (!s.habitLog[k].includes("glow-postura")) s.habitLog[k].push("glow-postura"); }
+  }, false);
 }
 function logDojoClass(b) {
   commit((s) => { s.dojoClasses[b.id] = (s.dojoClasses[b.id] || 0) + 1; gainXP(XP.dojoClass); markActive(); markHabit("dojo"); }, false);
@@ -219,10 +231,15 @@ function plan(date = new Date()) {
   // El entreno físico del día siempre sale del plan personalizado.
   items = items.filter((i) => i.kind !== "entreno" && i.id !== "trote");
   if (!state.trainingPlan) {
-    items.push({ id: "plan", block: "tarde", kind: "entreno", title: "Crea tu plan de entreno", detail: "9 preguntas y la app te dirá qué entrenar cada día, con progresión semana a semana.", minutes: 5, workout: null });
+    items.push({ id: "plan", block: "tarde", kind: "entreno", title: "Crea tu plan de entreno", detail: "8 preguntas y la app te dirá qué entrenar cada día, con progresión semana a semana.", minutes: 5, workout: null });
   } else {
     const s = planSessionFor(date);
     if (s) items.push({ id: "plan", block: "tarde", kind: "entreno", title: s.name, detail: s.focus, minutes: s.minutes, workout: s.id });
+  }
+  if (state.glowStart && date >= startOfDay(state.glowStart)) {
+    items.push(...GLOW.daily);
+    if (idx === 6) items.push(GLOW.weeklyCare);
+    if (glowReviewDue(date) || glowCheckins().some((c) => dayKey(new Date(c.date)) === dayKey(date))) items.push(GLOW.review);
   }
   const last = state.tests[state.tests.length - 1];
   if (idx === 6 && (!last || date.getTime() - last.date >= 25 * 86400000)) items.push(HABITS.test);
@@ -295,6 +312,7 @@ function resolveHabit(item) {
     case "bitacora": r.href = "#/bitacora-nueva/reflexion"; break;
     case "test": r.href = "#/test"; break;
     case "salida": r.href = "#/salida"; break;
+    case "glow": r.href = item.id === "glow-revision" ? "#/glow-revision" : item.id === "glow-postura" ? "#/entreno/postura" : "#/glow"; break;
     case "reinicio": {
       const st = rebootStatus();
       if (st !== undefined) r.title = st ? "Check-in de reinicio: día libre" : "Check-in de reinicio: hecho";
@@ -620,9 +638,9 @@ function planBuild(a, date, kind) {
   const strengthRest = a.goal === "grasa" ? 40 : a.goal === "musculo" ? 75 : 60;
   const fastRest = a.goal === "grasa" ? 20 : 30;
   let slots = kind === "A" ? ["push", "leg", "push2", "core", "cardio", "hinge", "core2"]
-    : kind === "B" ? (a.pullupBar ? ["pullBar", "hinge", "pull", "core", "cardio", "leg", "back"] : ["pull", "hinge", "back", "core", "cardio", "leg", "core2"])
+    : kind === "B" ? ["pull", "hinge", "back", "core", "cardio", "leg", "core2"]
     : kind === "C" ? ["combat0", "cardio", "combat2", "combat1", "core", "combat3", "core2"]
-    : ["leg", "push", a.pullupBar ? "pullBar" : "pull", "hinge", "core", "cardio", "push2"];
+    : ["leg", "push", "pull", "hinge", "core", "cardio", "push2"];
   if (a.goal === "grasa" && kind !== "C") slots = [slots[0], "cardio", ...slots.slice(1).filter((s) => s !== "cardio")];
   const chosen = slots.slice(0, count);
   if (chosen.length > 2) {
@@ -631,7 +649,7 @@ function planBuild(a, date, kind) {
       [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
     }
   }
-  const emphasis = { push: "pecho", push2: "pecho", pull: "espalda", pullBar: "espalda", back: "espalda", leg: "piernas", hinge: "piernas", core: "abdomen", core2: "abdomen" };
+  const emphasis = { push: "pecho", push2: "pecho", pull: "espalda", back: "espalda", leg: "piernas", hinge: "piernas", core: "abdomen", core2: "abdomen" };
   for (const slot of chosen) {
     let move, easier = false;
     if (slot.startsWith("combat")) {
@@ -690,7 +708,7 @@ function expandWorkout(w) {
 function planProgression(a, week) {
   const block = Math.floor((planCycleWeek(Math.max(1, week)) - 1) / 4);
   const describe = (m) => (m.reps != null ? `${m.exercise.name} · ${m.reps}${m.perSide ? "/lado" : ""} rep.` : `${m.exercise.name} · ${m.seconds} s`);
-  return [["push", "Empuje"], [a.pullupBar ? "pullBar" : "pull", "Tirón"], ["leg", "Piernas"], ["hinge", "Cadera"], ["core", "Core"]].map(([slot, label]) => {
+  return [["push", "Empuje"], ["pull", "Tirón"], ["leg", "Piernas"], ["hinge", "Cadera"], ["core", "Core"]].map(([slot, label]) => {
     const moves = PLAN[slot].filter((m) => !(a.lowImpact && m.impact));
     const top = Math.min(a.level + block, moves.length - 1);
     const next = top + 1 < moves.length ? describe(moves[top + 1]) : null;
@@ -725,7 +743,7 @@ const fmt1 = (n) => Number(n).toFixed(1).replace(".", ",");
 
 function planCTA() {
   return link("#/plan-test", `<div class="tile-ico" style="background:var(--accent);color:#000">✨</div>
-    <div class="grow"><p class="title">Crea tu plan de entreno</p><p class="small muted">9 preguntas y tendrás 12 semanas a tu medida, con nutrición incluida.</p></div>`, "card hi chev row");
+    <div class="grow"><p class="title">Crea tu plan de entreno</p><p class="small muted">8 preguntas y tendrás 12 semanas a tu medida, solo con tu cuerpo y el suelo.</p></div>`, "card hi chev row");
 }
 
 function planCard() {
@@ -740,7 +758,7 @@ function planCard() {
 }
 
 let quiz = null;
-const QUIZ_STEPS = 9;
+const QUIZ_STEPS = 8;
 function quizOption(act, value, emoji, title, detail, selected) {
   return `<button class="card row quiz-opt ${selected ? "on" : ""}" data-act="${act}" data-v="${value}">
     <span class="tile-ico" style="${selected ? "background:var(--accent);color:#000" : ""}">${emoji}</span>
@@ -756,15 +774,13 @@ function viewPlanQuiz() {
   switch (step) {
     case 0: body = head("¿Cuál es tu objetivo?", PLAN.intro) + Object.entries(PLAN_GOALS).map(([k, [e, t, d]]) => quizOption("quiz-set", `goal:${k}`, e, t, d, a.goal === k)).join(""); break;
     case 1: body = head("¿Qué zonas quieres reforzar?", "Elige las que quieras: tendrán una serie extra.") + Object.entries(PLAN_FOCUS).map(([k, [e, t]]) => quizOption("quiz-focus", k, e, t, "", a.focus.includes(k))).join(""); break;
-    case 2: body = head("¿Cuántas flexiones puedes hacer seguidas?", "Con buena técnica, sin apoyar las rodillas. Sé sincero: el plan sube de nivel solo.") + PLAN_LEVELS.map((l, i) => quizOption("quiz-set", `level:${i}`, "💪", l, PLAN_LEVEL_NAMES[i], a.level === i)).join(""); break;
+    case 2: body = head("¿Cuántas flexiones puedes hacer seguidas?", "Con buena técnica, sin apoyar las rodillas. Sé sincero: el plan sube de nivel solo. Todo se hace sin material, solo con tu cuerpo y el suelo.") + PLAN_LEVELS.map((l, i) => quizOption("quiz-set", `level:${i}`, "💪", l, PLAN_LEVEL_NAMES[i], a.level === i)).join(""); break;
     case 3: body = head("¿Cuántos días a la semana?", "Contando solo el entreno físico. Las clases del Dojo y los hábitos siguen en tu plan diario.")
       + [[3, "Lunes, miércoles y viernes"], [4, "Lunes, martes, jueves y sábado"], [5, "De lunes a sábado menos el jueves"]].map(([d, t]) => quizOption("quiz-set", `days:${d}`, "📅", `${d} días`, t, a.days === d)).join(""); break;
     case 4: body = head("¿Cuánto tiempo por sesión?") + [[15, "Rápida, para días con poco tiempo"], [25, ""], [35, ""], [45, "Completa, para progresar más rápido"]].map(([m, t]) => quizOption("quiz-set", `minutes:${m}`, "⏱", `${m} minutos`, t, a.minutes === m)).join(""); break;
-    case 5: body = head("¿Tienes barra de dominadas?", "Una barra de puerta cuesta unos 20 €. Sin ella, la espalda se trabaja con remos con toalla y bajo una mesa robusta.")
-      + quizOption("quiz-set", "pullupBar:1", "🧗", "Sí, tengo barra", "", a.pullupBar) + quizOption("quiz-set", "pullupBar:0", "🧍", "No, solo mi cuerpo", "", !a.pullupBar); break;
-    case 6: body = head("¿Puedes saltar?", "Si te molestan las rodillas, vives en un piso con vecinos abajo o tienes mucho peso que perder, mejor sin impacto.")
+    case 5: body = head("¿Puedes saltar?", "Si te molestan las rodillas, vives en un piso con vecinos abajo o tienes mucho peso que perder, mejor sin impacto.")
       + quizOption("quiz-set", "lowImpact:0", "🦘", "Sí, con saltos", "", !a.lowImpact) + quizOption("quiz-set", "lowImpact:1", "🚶", "Sin impacto", "Cambia saltos y carrera por alternativas suaves", a.lowImpact); break;
-    case 7: body = head("Tus datos", "Para calcular tus calorías y tu progreso. Solo se guardan en tu móvil.")
+    case 6: body = head("Tus datos", "Para calcular tus calorías y tu progreso. Solo se guardan en tu móvil.")
       + `<div class="segmented">${[["hombre", "Hombre"], ["mujer", "Mujer"]].map(([k, l]) => `<button class="${a.sex === k ? "on" : ""}" data-act="quiz-set" data-v="sex:${k}">${l}</button>`).join("")}</div>
       <div class="card">${num("age", "Edad (años)", 14, 80, 1)}${num("heightCm", "Altura (cm)", 140, 215, 1)}${num("weightKg", "Peso (kg)", 40, 200, 0.5)}${num("targetKg", "Peso objetivo (kg)", 40, 200, 0.5)}</div>`; break;
     default: {
@@ -810,6 +826,7 @@ function viewPlan() {
       }).join("")}
       ${planWeekOf(a) > PLAN_WEEKS ? `${callout("tip", "**¡Has completado las 12 semanas!** Haz un test físico y empieza un ciclo nuevo un nivel más arriba.")}
         <button class="btn" style="--c:var(--success)" data-act="plan-cycle">⬆ Empezar el siguiente ciclo</button>` : ""}
+      ${suggestionBanner()}
       ${progressionCard(a, week)}
       <div class="grid2"><button class="btn ghost" data-act="plan-level" data-d="-1" ${a.level === 0 ? "disabled" : ""}>⬇ Me cuesta mucho</button>
         <button class="btn ghost" data-act="plan-level" data-d="1" ${a.level === 3 ? "disabled" : ""}>⬆ Me resulta fácil</button></div>
@@ -908,7 +925,6 @@ const GROQ_BASE = "https://api.groq.com/openai/v1";
 const GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile";
 const GROQ_KEY = "justiciero.groq.key", GROQ_MODEL = "justiciero.groq.model";
 const IMPACT_IDS = ["jacks", "burpee", "skaters", "squat-jump", "sprawl", "precision"];
-const BAR_IDS = ["hang", "pullup-negative", "pullup-assisted", "pullup"];
 const COACH_REQUESTS = [
   ["Estoy cansado", "Hoy estoy cansado o he dormido mal: baja el volumen y la intensidad, pero que siga siendo útil."],
   ["Poco tiempo", "Hoy solo tengo unos 15 minutos: haz una versión corta e intensa."],
@@ -921,10 +937,10 @@ const groqModel = () => { try { return localStorage.getItem(GROQ_MODEL) || GROQ_
 let coach = { loading: false, error: null };
 
 function coachMessages(w, a, request) {
-  const library = EXERCISES.filter((e) => !(a.lowImpact && IMPACT_IDS.includes(e.id)) && (a.pullupBar || !BAR_IDS.includes(e.id)))
+  const library = EXERCISES.filter((e) => !(a.lowImpact && IMPACT_IDS.includes(e.id)))
     .map((e) => `${e.id}: ${e.name}`).join("\n");
   const sessionText = w.blocks.map((b) => `- ${b.exercise.id} (${b.exercise.name}): ${b.sets} series de ${b.reps != null ? `${b.reps} repeticiones` : `${b.seconds || 0} s`}, descanso ${b.rest} s`).join("\n");
-  const system = 'Eres un entrenador personal prudente que adapta sesiones de entrenamiento en casa con el peso corporal. '
+  const system = 'Eres un entrenador personal prudente que adapta sesiones de entrenamiento en casa solo con el peso corporal y el suelo, sin ningún material (ni sillas, ni mesas, ni toallas, ni barras). '
     + 'Respondes SOLO con JSON válido con esta forma: '
     + '{"title": "nombre corto de la sesión", "notes": "1 a 3 frases en español explicando el cambio", '
     + '"blocks": [{"id": "id del ejercicio", "sets": 3, "reps": "10" o null, "seconds": 30 o null, "rest": 60}]}. '
@@ -933,7 +949,7 @@ function coachMessages(w, a, request) {
     + 'Si la persona menciona dolor o una molestia, evita cargar esa zona y en notes recomiéndale parar si duele y consultar a un profesional si persiste. '
     + 'No inventes ejercicios, no des consejos médicos y escribe en español de España.';
   const user = `Perfil: nivel ${PLAN_LEVEL_NAMES[a.level].toLowerCase()}, objetivo ${PLAN_GOALS[a.goal][1].toLowerCase()}, `
-    + `${a.lowImpact ? "sin saltos ni impacto" : "puede saltar"}, ${a.pullupBar ? "tiene barra de dominadas" : "sin barra de dominadas"}.\n`
+    + `${a.lowImpact ? "sin saltos ni impacto" : "puede saltar"}, entrena en casa sin ningún material.\n`
     + `Sesión de hoy (${w.name}, unos ${w.minutes} minutos):\n${sessionText}\nPetición: ${request}\nEjercicios disponibles (id: nombre):\n${library}`;
   return [{ role: "system", content: system }, { role: "user", content: user }];
 }
@@ -969,7 +985,7 @@ function validateAI(json, a) {
   const blocks = [];
   for (const item of json.blocks.slice(0, 12)) {
     const id = item && item.id;
-    if (!known.has(id) || (a.lowImpact && IMPACT_IDS.includes(id)) || (!a.pullupBar && BAR_IDS.includes(id))) continue;
+    if (!known.has(id) || (a.lowImpact && IMPACT_IDS.includes(id))) continue;
     let reps = typeof item.reps === "number" ? String(item.reps) : typeof item.reps === "string" && item.reps.trim() ? item.reps.slice(0, 15) : null;
     const seconds = item.seconds != null && Number.isFinite(Number(item.seconds)) ? clamp(item.seconds, 5, 3600, 30) : null;
     if (reps == null && seconds == null) continue;
@@ -1055,6 +1071,621 @@ function viewCoachSettings() {
   };
 }
 
+/* ---------- Glow up (copia de Store/GlowEngine.swift: si cambias una, cambia la otra) ---------- */
+
+const GLOW_POSE_EMOJI = { frente: "🧍", perfil: "🚶", espalda: "🔙", cara: "🙂" };
+const GLOW_PILLAR_EMOJI = { fisico: "💪", habitos: "✅", cuidado: "💧", imagen: "👕", mente: "🧠" };
+const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const glowClamp = (v) => Math.round(Math.min(100, Math.max(0, v)));
+const glowRating = (v) => (v == null ? null : (v - 1) * 25);
+function glowAverage(values) {
+  const known = values.filter((v) => v != null);
+  return known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length) : null;
+}
+function glowTotal(pillars) {
+  let sum = 0, weights = 0;
+  for (const p of GLOW.pillars) if (pillars[p.id] != null) { sum += pillars[p.id] * p.weight; weights += p.weight; }
+  return weights ? Math.round(sum / weights) : 0;
+}
+function glowPotential(score) {
+  const pillars = {};
+  for (const p of GLOW.pillars) { const v = score.pillars[p.id] ?? 50; pillars[p.id] = Math.round(v + (100 - v) * p.gain); }
+  return glowTotal(pillars);
+}
+function glowLevers(score, count = 3) {
+  const size = {}, weight = {};
+  GLOW.levers.forEach((l) => { size[l.pillar] = (size[l.pillar] || 0) + 1; });
+  GLOW.pillars.forEach((p) => { weight[p.id] = p.weight; });
+  return GLOW.levers.map((l) => [l, score.components[l.id] == null ? 0 : (100 - score.components[l.id]) * weight[l.pillar] / size[l.pillar]])
+    .filter(([, impact]) => impact > 0).sort((a, b) => b[1] - a[1]).slice(0, count).map(([l]) => l);
+}
+const glowLabel = (t) => (t < 40 ? "Arrancando" : t < 60 ? "En marcha" : t < 75 ? "Buen nivel" : t < 90 ? "Glow up avanzado" : "Versión élite");
+const glowCheckins = () => state.glowCheckins || [];
+const lastCheckin = (before = new Date()) => glowCheckins().filter((c) => c.date <= before.getTime()).sort((a, b) => a.date - b.date).pop() || null;
+function nextGlowReview() {
+  if (!state.glowStart) return null;
+  const last = lastCheckin();
+  if (!last) return startOfDay(new Date());
+  const d = startOfDay(last.date); d.setDate(d.getDate() + GLOW.interval);
+  return d;
+}
+function glowReviewDue(date = new Date()) {
+  const next = nextGlowReview();
+  return !!next && startOfDay(date) >= next && !glowCheckins().some((c) => dayKey(new Date(c.date)) === dayKey(date));
+}
+function glowWindow(date, start) {
+  const first = start != null ? startOfDay(start) : null;
+  return [...Array(28)].map((_, i) => { const d = new Date(date); d.setDate(d.getDate() - i); return d; })
+    .filter((d) => !first || startOfDay(d) >= first);
+}
+const glowRatio = (days, minimum, fn) => (days.length >= minimum ? glowClamp(days.filter(fn).length / days.length * 100) : null);
+const glowLogged = (id, date) => habitLogFor(date).includes(id);
+
+function glowScore(date = new Date(), checkin = null) {
+  const c = checkin || lastCheckin(date);
+  const r = (c && c.ratings) || {};
+  const comp = {};
+  const height = (c && c.heightCm) || (state.trainingPlan ? state.trainingPlan.heightCm : null);
+  if (c && c.waistCm && height) { const whtr = c.waistCm / height; comp.cintura = whtr < 0.4 ? 85 : glowClamp(100 - Math.max(0, whtr - 0.45) * 400); }
+  if (c && c.shouldersCm && c.waistCm) comp.forma = glowClamp((c.shouldersCm / c.waistCm - 1.1) / 0.5 * 100);
+  const test = state.tests.filter((t) => t.date <= date.getTime()).pop();
+  if (test) {
+    const parts = [test.pushups / 40, test.plankSeconds / 120, test.burpees / 20, test.squats / 50];
+    comp.test = glowClamp(parts.map((p) => Math.min(1, p)).reduce((a, b) => a + b, 0) / parts.length * 100);
+  }
+  const plan = state.trainingPlan;
+  if (plan) {
+    const all = glowWindow(date, plan.start), days = all.filter((d) => planSession(plan, d));
+    if (all.length >= 7 && days.length) comp.constancia = glowClamp(days.filter((d) => planDone(d)).length / days.length * 100);
+  } else {
+    const since = new Date(date); since.setDate(since.getDate() - 27);
+    const count = state.workouts.filter((w) => w.date >= since.getTime() && w.date <= date.getTime()).length;
+    if (count > 0) comp.constancia = glowClamp(count / 12 * 100);
+  }
+  const habitDays = glowWindow(date, state.profile.startDate);
+  if (habitDays.length >= 3) {
+    const progress = habitDays.map((d) => { const p = habitProgress(d); return p.total ? Math.min(1, p.done / p.total) : 0; });
+    comp.dia = glowClamp(progress.reduce((a, b) => a + b, 0) / progress.length * 100);
+    comp.sueno = glowRatio(habitDays, 3, (d) => glowLogged("dormir", d));
+    comp.mente = glowRatio(habitDays, 3, (d) => glowLogged("kind:mental", d));
+  }
+  const rebootDays = habitDays.map((d) => rebootStatus(d)).filter((v) => v !== undefined);
+  if (rebootDays.length) comp.reinicio = glowClamp(rebootDays.filter(Boolean).length / rebootDays.length * 100);
+  const glowDays = glowWindow(date, state.glowStart);
+  const skin = glowRatio(glowDays, 7, (d) => glowLogged("glow-piel-am", d) && glowLogged("glow-piel-pm", d));
+  const night = glowRatio(glowDays, 7, (d) => glowLogged("glow-piel-pm", d));
+  const posture = glowRatio(glowDays, 7, (d) => glowLogged("glow-postura", d));
+  const sundays = glowDays.filter((d) => d.getDay() === 0);
+  const weekly = !sundays.length || glowDays.length < 7 ? null : glowRatio(sundays, 1, (d) => glowLogged("glow-cuidado", d));
+  comp.piel = glowAverage([glowRating(r.piel), skin]);
+  comp.pelo = glowAverage([glowRating(r.pelo), weekly]);
+  comp.sonrisa = glowAverage([glowRating(r.sonrisa), night]);
+  comp.estilo = glowRating(r.estilo);
+  comp.postura = glowAverage([glowRating(r.postura), posture]);
+  comp.animo = glowAverage([glowRating(r.energia), glowRating(r.confianza)]);
+  Object.keys(comp).forEach((k) => { if (comp[k] == null) delete comp[k]; });
+  const pillars = {};
+  for (const p of GLOW.pillars) {
+    const v = glowAverage(GLOW.levers.filter((l) => l.pillar === p.id).map((l) => comp[l.id] ?? null));
+    if (v != null) pillars[p.id] = v;
+  }
+  return { total: glowTotal(pillars), pillars, components: comp };
+}
+
+/* Fotos: se guardan en IndexedDB de este navegador, nunca en el progreso exportado. */
+let glowDB = null;
+function photoStore(mode) {
+  glowDB = glowDB || new Promise((resolve, reject) => {
+    const req = indexedDB.open("justiciero-glow", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("photos");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return glowDB.then((db) => db.transaction("photos", mode).objectStore("photos"));
+}
+const idbDone = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+const photoPut = async (name, blob) => idbDone((await photoStore("readwrite")).put(blob, name));
+const photoGet = async (name) => idbDone((await photoStore("readonly")).get(name));
+const photoDel = async (name) => { delete photoURLs[name]; return idbDone((await photoStore("readwrite")).delete(name)); };
+const photoClear = async () => idbDone((await photoStore("readwrite")).clear());
+const photoURLs = {};
+async function photoURL(name) {
+  if (!photoURLs[name]) { const blob = await photoGet(name); if (blob) photoURLs[name] = URL.createObjectURL(blob); }
+  return photoURLs[name];
+}
+function hydratePhotos() {
+  document.querySelectorAll("img[data-photo]").forEach(async (img) => {
+    const url = await photoURL(img.dataset.photo).catch(() => null);
+    if (url) img.src = url;
+  });
+}
+async function compressImage(blob, maxSide = 1600, quality = 0.82) {
+  const bmp = await createImageBitmap(blob, { imageOrientation: "from-image" }).catch(() => createImageBitmap(blob));
+  const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+}
+const blobToDataURL = (blob) => new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
+const photoImg = (name, cls = "") => (name ? `<img class="${cls}" data-photo="${esc(name)}" alt="">` : `<div class="${cls} photo-empty">Sin foto</div>`);
+
+function glowRing(score) {
+  return `<div class="ring" style="--p:${score.total}"><div><strong>${score.total}</strong><span>/100</span></div></div>`;
+}
+function glowScoreCard(score, previous, title) {
+  const delta = previous ? score.total - previous.total : null;
+  return `<div class="card hi row" style="gap:16px">${glowRing(score)}
+    <div class="grow stack" style="gap:4px"><p class="tiny muted" style="font-weight:700">${esc(title)}</p>
+      <p class="h2" style="font-size:1.25rem">${glowLabel(score.total)}</p>
+      <p style="color:var(--accent);font-weight:700">${fmt1(score.total / 10)} / 10</p>
+      ${delta != null ? `<p class="tiny" style="font-weight:700;color:${delta >= 0 ? "var(--success)" : "var(--danger)"}">${delta >= 0 ? "▲ +" : "▼ "}${delta} desde la última revisión</p>` : ""}</div></div>`;
+}
+function glowPillarsCard(score, previous) {
+  return `<div class="card stack" style="gap:12px">${GLOW.pillars.map((p) => {
+    const v = score.pillars[p.id], before = previous && previous.pillars[p.id];
+    const d = v != null && before != null && v !== before ? v - before : null;
+    return `<div class="stack" style="gap:4px"><div class="row"><span class="grow small" style="font-weight:700">${GLOW_PILLAR_EMOJI[p.id]} ${esc(p.title)}</span>
+      ${d != null ? `<span class="tiny" style="font-weight:700;color:${d > 0 ? "var(--success)" : "var(--danger)"}">${d > 0 ? "+" : ""}${d}</span>` : ""}
+      <strong class="small">${v != null ? v : `<span class="tiny muted">Sin datos</span>`}</strong></div>
+      ${bar((v || 0) / 100, null, true)}<p class="tiny muted">${esc(p.detail)}</p></div>`;
+  }).join("")}</div>`;
+}
+function glowMeasuresCard(first, last) {
+  const ratio = (a, b) => (a && b ? a / b : null);
+  const rows = [
+    ["Peso", last.weightKg, first.weightKg, "kg", true], ["Cintura", last.waistCm, first.waistCm, "cm", true],
+    ["Hombros", last.shouldersCm, first.shouldersCm, "cm", false], ["Pecho", last.chestCm, first.chestCm, "cm", false],
+    ["Brazo", last.armCm, first.armCm, "cm", false],
+    ["Cintura / altura", ratio(last.waistCm, last.heightCm), ratio(first.waistCm, first.heightCm), "", true],
+    ["Hombros / cintura", ratio(last.shouldersCm, last.waistCm), ratio(first.shouldersCm, first.waistCm), "", false],
+  ].filter((r) => r[1] != null);
+  const fmtv = (v, unit) => (unit ? `${fmt1(v)} ${unit}` : v.toFixed(2).replace(".", ","));
+  return `<div class="card stack" style="gap:8px"><p class="title">${first.id === last.id ? "Tus medidas" : "Desde tu primera revisión"}</p>
+    ${rows.map(([label, v, start, unit, lower]) => {
+      const d = start != null && first.id !== last.id && Math.abs(v - start) > 0.001 ? v - start : null;
+      const better = d != null && (lower ? d < 0 : d > 0);
+      return `<div class="row small"><span class="grow">${label}</span><strong>${fmtv(v, unit)}</strong>
+        ${d != null ? `<span class="tiny" style="font-weight:700;color:${better ? "var(--success)" : "var(--danger)"}">${d > 0 ? "+" : ""}${unit ? fmt1(d) : d.toFixed(2).replace(".", ",")}</span>` : ""}</div>`;
+    }).join("") || `<p class="tiny muted">Añade tus medidas en la próxima revisión para ver aquí cómo cambian.</p>`}
+    <p class="tiny muted">Cintura/altura: por debajo de 0,50 es saludable. Hombros/cintura: cuanto más alto, más forma en V (1,6 es el ideal clásico).</p></div>`;
+}
+
+function glowCard() {
+  if (!state.glowStart) {
+    return link("#/glow", `<div class="tile-ico" style="background:var(--accent);color:#000">✨</div><div class="grow"><p class="title">Empieza tu glow up</p>
+      <p class="small muted">Fotos cada mes, puntuación, potencial y plan para mejorar tu imagen.</p></div>`);
+  }
+  const s = glowScore(), due = glowReviewDue();
+  return link("#/glow", `<div class="tile-ico" style="background:var(--accent);color:#000">✨</div><div class="grow"><p class="title">Glow up · ${s.total}/100</p>
+    <p class="small" style="color:${due ? "var(--accent)" : "var(--muted)"}">${due ? "Hoy toca tu revisión mensual" : `${glowLabel(s.total)} · potencial ${glowPotential(s)}`}</p></div>`);
+}
+
+function viewGlow() {
+  if (!state.glowStart) {
+    const f = (e, t) => `<p class="small">${e} ${esc(t)}</p>`;
+    return {
+      title: "Glow up", back: "#/mas",
+      html: `<div class="stack">
+        <p class="muted">${esc(GLOW.intro)}</p>
+        ${callout("info", GLOW.honesty)}
+        ${section("Qué incluye", "✨")}
+        <div class="card stack" style="gap:8px">${f("📸", "Fotos cada mes (frente, perfil, espalda y cara) y comparación lado a lado")}${f("📏", "Medidas: peso, cintura, hombros, pecho y brazo")}
+          ${f("🎯", "Puntuación de 0 a 100 en 5 pilares y tu potencial a 90 días")}${f("📈", "Las 3 cosas que más te suben la nota, cada mes")}
+          ${f("💧", "Rutinas de piel, postura y cuidado en tu plan diario")}${f("🤖", "Análisis opcional de tus fotos con IA")}
+          ${f("🧴", "Escáner de tus productos: si te convienen, cómo usarlos y qué cambiar")}</div>
+        ${productsCard()}
+        ${callout("tip", GLOW.privacy)}
+        <a class="btn" href="#/glow-revision">📸 Empezar mi glow up</a>
+      </div>`,
+    };
+  }
+  const today = glowScore(), checkins = glowCheckins(), last = checkins[checkins.length - 1];
+  const potential = glowPotential(today), next = nextGlowReview(), mod = MODULES.find((m) => m.id === "glow");
+  return {
+    title: "Glow up", back: "#/mas",
+    html: `<div class="stack">
+      ${glowScoreCard(today, last && last.score, "Tu puntuación hoy")}
+      ${glowReviewDue() ? `<a class="btn" href="#/glow-revision">📸 Hacer la revisión de este mes</a>`
+        : next ? `<p class="small muted">📅 Próxima revisión: ${next.toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</p>` : ""}
+      <div class="card stack" style="gap:6px"><p class="title" style="color:var(--success)">🚀 Tu potencial a 90 días</p>
+        <div class="row"><strong style="font-size:2.2rem">${potential}</strong><span class="grow muted">/100 · ${glowLabel(potential)}</span>
+          <strong style="font-size:1.3rem;color:var(--success)">+${potential - today.total}</strong></div>
+        <p class="tiny muted">Lo que puedes conseguir en 3 meses cumpliendo el plan. La parte física es la más lenta; los hábitos y el cuidado, los más rápidos.</p></div>
+      ${section("Lo que más te sube la nota", "📈")}
+      ${glowLevers(today).map((l) => `<div class="card stack" style="gap:4px"><p class="title">${esc(l.title)}</p><p class="small muted">${esc(l.detail)}</p></div>`).join("")}
+      ${section("Pilares", "🧩")}
+      ${glowPillarsCard(today, last && last.score)}
+      ${last ? `${section("Tu evolución", "📊")}
+        ${checkins.length >= 2 ? `<div class="card">${chartSVG(checkins.map((c) => ({ date: c.date, value: c.score ? c.score.total : 0 })))}</div>` : ""}
+        ${glowMeasuresCard(checkins[0], last)}
+        <a class="btn ghost" href="#/glow-comparar">🖼️ ${checkins.length >= 2 ? "Comparar fotos" : "Ver tus fotos"}</a>
+        ${checkins.length < 2 ? `<p class="tiny muted">En tu próxima revisión podrás comparar las fotos lado a lado y pedir el análisis con IA.</p>` : ""}` : ""}
+      ${productsCard()}
+      ${section("Tu plan de glow up", "📋")}
+      <div class="card stack" style="gap:8px">${[...GLOW.daily, GLOW.weeklyCare].map((i) => `<div><p class="small" style="font-weight:700">${esc(i.title)}</p><p class="tiny muted">${esc(i.detail)}</p></div>`).join("")}
+        <p class="tiny" style="color:var(--accent)">Están en tu plan diario de Base y cuentan para la puntuación.</p></div>
+      <a class="btn ghost" href="#/entreno/postura">🧍 Sesión de postura (5 min)</a>
+      ${mod ? link(`#/modulo/${mod.id}`, `<div class="tile-ico">✨</div><div class="grow"><p class="title">${esc(mod.title)}</p><p class="tiny muted">${learnedCount(mod)}/${mod.lessons.length} lecciones</p></div>`) : ""}
+      ${callout("info", GLOW.healthy)}
+      <p class="tiny muted">${esc(GLOW.privacy)}</p>
+      <button class="linkbtn small" style="color:var(--danger)" data-act="glow-delete">Borrar mi glow up</button>
+    </div>`,
+  };
+}
+
+let glowDraft = null;
+function viewGlowCheckin() {
+  const prev = glowCheckins()[glowCheckins().length - 1];
+  if (!glowDraft) {
+    glowDraft = {
+      id: String(Date.now()), date: Date.now(), photos: {}, ratings: {}, note: "", newPhotos: [],
+      heightCm: (prev && prev.heightCm) || (state.trainingPlan ? state.trainingPlan.heightCm : null),
+      weightKg: currentWeight() ?? null, waistCm: prev ? prev.waistCm : null, shouldersCm: prev ? prev.shouldersCm : null,
+      chestCm: prev ? prev.chestCm : null, armCm: prev ? prev.armCm : null,
+    };
+  }
+  const g = glowDraft;
+  const field = (key, label, step) => `<div class="stepper"><span>${label}</span><div class="ctrl">
+    <input type="number" inputmode="decimal" step="${step}" data-glow="${key}" value="${g[key] ?? ""}" placeholder="—"></div></div>`;
+  return {
+    title: "Revisión de glow up", back: "#/glow", hideTabs: true,
+    html: `<div class="stack">
+      <p class="muted">Hazlo en 10 minutos: fotos, medidas y unas preguntas. Siempre en las mismas condiciones para que la comparación sea justa.</p>
+      ${section("Fotos", "📸")}
+      <ul style="--c:var(--accent)">${GLOW.photoTips.map((t) => `<li><span>${md(t)}</span></li>`).join("")}</ul>
+      ${GLOW.poses.map((p) => `<div class="card stack" style="gap:8px">
+        <p class="title">${GLOW_POSE_EMOJI[p.id]} ${esc(p.title)}</p><p class="tiny muted">${esc(p.howTo)}</p>
+        <div class="row top">${photoImg(g.photos[p.id], "thumb")}
+          ${prev && prev.photos[p.id] ? `<div class="stack center" style="gap:2px">${photoImg(prev.photos[p.id], "thumb")}<span class="tiny muted">El mes pasado</span></div>` : ""}
+          <label class="btn ghost small grow" style="text-align:center;cursor:pointer">📷 ${g.photos[p.id] ? "Cambiar" : "Hacer o elegir foto"}
+            <input type="file" accept="image/*" data-glow-pose="${p.id}" hidden></label></div></div>`).join("")}
+      ${section("Medidas", "📏")}
+      <div class="card">${field("heightCm", "Altura (cm)", 1)}${field("weightKg", "Peso (kg)", 0.1)}${field("waistCm", "Cintura, a la altura del ombligo (cm)", 0.5)}
+        ${field("shouldersCm", "Hombros, por la parte más ancha (cm)", 0.5)}${field("chestCm", "Pecho (cm)", 0.5)}${field("armCm", "Brazo flexionado (cm)", 0.5)}</div>
+      <p class="tiny muted">Con una cinta de costura, sin apretar, después de soltar el aire. Siempre en el mismo sitio. Las medidas que no tengas, déjalas vacías.</p>
+      ${section("Cómo te ves", "🪞")}
+      ${GLOW.questions.map((q) => `<div class="card stack" style="gap:6px"><p class="small" style="font-weight:700">${esc(q.text)}</p>
+        <div class="segmented">${[1, 2, 3, 4, 5].map((n) => `<button class="${(g.ratings[q.id] ?? 3) === n ? "on" : ""}" data-act="glow-rate" data-q="${q.id}" data-v="${n}">${n}</button>`).join("")}</div>
+        <div class="row tiny muted"><span class="grow">${esc(q.low)}</span><span>${esc(q.high)}</span></div></div>`).join("")}
+      <textarea data-glow="note" rows="2" placeholder="Una nota para ti (opcional)">${esc(g.note)}</textarea>
+      <button class="btn" data-act="glow-save">✓ Guardar revisión</button>
+      <p class="tiny muted">${esc(GLOW.privacy)}</p>
+    </div>`,
+  };
+}
+
+let glowCmp = { before: null, after: null, slider: false, loading: false, error: null };
+function viewGlowCompare() {
+  const list = glowCheckins();
+  if (!list.length) return { title: "Comparar", back: "#/glow", html: `<p class="muted">Todavía no tienes revisiones.</p>` };
+  const before = list.find((c) => c.id === glowCmp.before) || list[0];
+  const after = list.find((c) => c.id === glowCmp.after) || list[list.length - 1];
+  const opts = (sel) => list.map((c) => `<option value="${c.id}" ${c.id === sel.id ? "selected" : ""}>${new Date(c.date).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</option>`).join("");
+  const photos = (p) => {
+    const a = before.photos[p.id], b = after.photos[p.id];
+    if (!a && !b) return "";
+    const body = glowCmp.slider && a && b
+      ? `<div class="compare-slider" style="--split:50%">${photoImg(b, "after")}${photoImg(a, "before")}<div class="divider"></div></div>
+         <input type="range" min="0" max="100" value="50" data-glow-split><div class="row tiny muted"><span class="grow">Antes</span><span>Después</span></div>`
+      : `<div class="grid2"><div class="stack center" style="gap:4px">${photoImg(a, "cmp")}<span class="tiny muted">Antes</span></div>
+         <div class="stack center" style="gap:4px">${photoImg(b, "cmp")}<span class="tiny muted">Después</span></div></div>`;
+    return section(p.title, GLOW_POSE_EMOJI[p.id]) + body;
+  };
+  const report = after.aiReport;
+  const canAI = before.id !== after.id && before.photos.frente && after.photos.frente;
+  const list2 = (items, color) => `<ul style="--c:${color}">${items.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>`;
+  return {
+    title: "Comparar", back: "#/glow",
+    html: `<div class="stack">
+      <div class="grid2"><label class="stack" style="gap:2px"><span class="tiny muted">Antes</span><select data-glow-pick="before">${opts(before)}</select></label>
+        <label class="stack" style="gap:2px"><span class="tiny muted">Después</span><select data-glow-pick="after">${opts(after)}</select></label></div>
+      ${before.score && after.score && before.id !== after.id ? glowScoreCard(after.score, before.score, `En la revisión del ${new Date(after.date).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}`)
+        + glowPillarsCard(after.score, before.score) + glowMeasuresCard(before, after) : ""}
+      <div class="segmented"><button class="${glowCmp.slider ? "" : "on"}" data-act="glow-view" data-v="0">Lado a lado</button><button class="${glowCmp.slider ? "on" : ""}" data-act="glow-view" data-v="1">Deslizar</button></div>
+      ${GLOW.poses.map(photos).join("")}
+      ${section("Análisis con IA", "🤖")}
+      <div class="card stack" style="gap:8px">
+        ${report ? `<p class="small">${esc(report.summary)}</p>
+          ${report.changes.length ? `<p class="tiny" style="font-weight:700;color:var(--success)">Cambios que se ven</p>${list2(report.changes, "var(--success)")}` : ""}
+          ${report.next.length ? `<p class="tiny" style="font-weight:700;color:var(--accent)">Para el próximo mes</p>${list2(report.next, "var(--accent)")}` : ""}
+          <p class="tiny muted">La IA puede equivocarse: tus medidas mandan.</p>`
+          : `<p class="small muted">La IA compara tus fotos de frente y te dice qué cambios se ven y qué hacer el próximo mes. No puntúa tu belleza.</p>`}
+        ${!groqKey() ? `<a class="btn ghost" href="#/ia">🔑 Configura tu clave de Groq</a>`
+          : canAI ? `<button class="btn ghost" data-act="glow-ai" ${glowCmp.loading ? "disabled" : ""}>🤖 ${report ? "Volver a analizar" : "Analizar el cambio"}</button>`
+          : `<p class="tiny muted">Necesitas la foto de frente en las dos revisiones que comparas.</p>`}
+        ${glowCmp.loading ? `<p class="small center muted">Analizando tus fotos…</p>` : ""}
+        ${glowCmp.error ? `<p class="small" style="color:var(--danger)">${esc(glowCmp.error)}</p>` : ""}
+      </div>
+      ${callout("info", GLOW.healthy)}
+    </div>`,
+  };
+}
+
+const GLOW_PROMPT = "Eres un entrenador personal y asesor de imagen respetuoso. Te paso dos fotos de la misma persona: la A es la de antes y la B la de después. "
+  + "Describe solo los cambios visibles en postura, composición corporal (cintura, hombros, definición), piel, pelo y barba, y ropa. "
+  + "No puntúes el atractivo ni la belleza, no comentes rasgos que no se pueden cambiar (huesos, altura, rasgos de la cara, color de piel) y no des diagnósticos médicos. "
+  + "Si apenas se aprecian cambios o la luz y la pose son distintas, dilo con tacto y anima a seguir. "
+  + 'Responde SOLO con JSON: {"resumen": "2 o 3 frases", "cambios": ["cambio visible"], "siguientes": ["3 consejos concretos para el próximo mes"]}. En español de España.';
+const GROQ_VISION = "justiciero.groq.visionModel", GROQ_DEFAULT_VISION = "meta-llama/llama-4-scout-17b-16e-instruct";
+
+async function groqPickVisionModel(key) {
+  const ids = ((await groqFetch("/models", key)).data || []).map((m) => m.id);
+  for (const p of ["llama-4-scout", "llama-4-maverick", "vision", "llama-4"]) { const id = ids.find((x) => x.toLowerCase().includes(p)); if (id) return id; }
+  throw new Error("Tu cuenta de Groq no tiene modelos que vean imágenes.");
+}
+
+async function glowAnalyze() {
+  const list = glowCheckins();
+  const before = list.find((c) => c.id === glowCmp.before) || list[0];
+  const after = list.find((c) => c.id === glowCmp.after) || list[list.length - 1];
+  const key = groqKey();
+  if (!key || !confirm("Se enviarán a Groq las fotos de frente de las dos revisiones (reducidas) para analizarlas. Salen de tu dispositivo. ¿Continuar?")) return;
+  glowCmp.loading = true; glowCmp.error = null; render();
+  try {
+    const urls = [];
+    for (const c of [before, after]) urls.push(await blobToDataURL(await compressImage(await photoGet(c.photos.frente), 768, 0.7)));
+    const fmtD = (c) => new Date(c.date).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+    const call = async (model) => {
+      const data = await groqFetch("/chat/completions", key, { model, temperature: 0.4, messages: [{ role: "user", content: [
+        { type: "text", text: `${GLOW_PROMPT}\nFoto A: ${fmtD(before)}. Foto B: ${fmtD(after)}. Pose: de frente.` },
+        { type: "image_url", image_url: { url: urls[0] } }, { type: "image_url", image_url: { url: urls[1] } }] }] });
+      const text = data.choices[0].message.content;
+      return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    };
+    let json;
+    let model = (() => { try { return localStorage.getItem(GROQ_VISION) || GROQ_DEFAULT_VISION; } catch (e) { return GROQ_DEFAULT_VISION; } })();
+    try { json = await call(model); } catch (e) {
+      if (!((e.status === 400 || e.status === 404) && /model/.test(e.body || ""))) throw e;
+      model = await groqPickVisionModel(key);
+      try { localStorage.setItem(GROQ_VISION, model); } catch (_) { /* sin almacenamiento */ }
+      json = await call(model);
+    }
+    const strList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 6).map((x) => x.slice(0, 240)) : []);
+    const report = { date: Date.now(), summary: String(json.resumen || "").slice(0, 600), changes: strList(json.cambios), next: strList(json.siguientes) };
+    commit((s) => { const c = s.glowCheckins.find((x) => x.id === after.id); if (c) c.aiReport = report; }, false);
+    glowCmp.loading = false;
+  } catch (e) {
+    glowCmp.loading = false;
+    glowCmp.error = e instanceof SyntaxError ? "La respuesta de la IA no era válida. Prueba otra vez." : e.message;
+  }
+  render();
+}
+
+/* ---------- Mejoras del entreno: cómo te ha ido, sugerencias y estadísticas ---------- */
+
+function levelSuggestion() {
+  const a = state.trainingPlan;
+  if (!a) return null;
+  const rated = state.workouts.filter((w) => w.workoutID.startsWith("plan-") && w.feel != null);
+  if (!rated.length || rated[0].id === state.levelSuggestionSeen) return null;
+  if (a.level < 3 && rated.length >= 3 && rated.slice(0, 3).every((w) => w.feel === 1)) return "up";
+  if (a.level > 0 && rated.length >= 2 && rated.slice(0, 2).every((w) => w.feel === 3)) return "down";
+  return null;
+}
+function suggestionBanner() {
+  const s = levelSuggestion();
+  if (!s) return "";
+  const up = s === "up";
+  return `<div class="card hi stack" style="gap:8px"><p class="title" style="color:${up ? "var(--success)" : "var(--info)"}">${up ? "⬆ Tus últimas 3 sesiones te han resultado fáciles" : "⬇ Tus últimas 2 sesiones han sido muy duras"}</p>
+    <p class="small muted">${up ? "¿Subimos de nivel? Los ejercicios pasarán al siguiente escalón desde hoy." : "¿Bajamos un nivel? Mejor progresar con buena técnica que quemarte."}</p>
+    <div class="grid2"><button class="btn" style="--c:${up ? "var(--success)" : "var(--info)"}" data-act="suggest" data-v="1">${up ? "Subir de nivel" : "Bajar un nivel"}</button>
+      <button class="btn ghost" data-act="suggest" data-v="0">Ahora no</button></div></div>`;
+}
+const feelPicker = (act, current) => `<div class="grid3">${[[1, "😌", "Fácil"], [2, "👍", "Bien"], [3, "🔥", "Muy duro"]].map(([v, e, l]) =>
+  `<button class="btn ${current === v ? "" : "ghost"}" style="padding:10px 4px" data-act="${act}" data-v="${v}">${e}<br><span class="tiny">${l}</span></button>`).join("")}</div>`;
+
+function statsCard() {
+  const monday = mondayOf(new Date());
+  const weeks = [...Array(8)].map((_, i) => {
+    const start = new Date(monday); start.setDate(start.getDate() - 7 * (7 - i)); start.setHours(0, 0, 0, 0);
+    const end = new Date(start); end.setDate(end.getDate() + 7);
+    return state.workouts.filter((w) => w.date >= start.getTime() && w.date < end.getTime()).length;
+  });
+  const max = Math.max(1, ...weeks);
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const minutes = state.workouts.filter((w) => w.date >= monthStart.getTime()).reduce((a, w) => a + w.minutes, 0);
+  const t = state.tests, runs = t.map((x) => x.run5kMinutes).filter(Boolean);
+  const rec = (v, l) => `<div class="center"><strong>${v}</strong><p class="tiny muted">${l}</p></div>`;
+  return `<div class="card stack" style="gap:10px"><p class="title" style="color:var(--accent)">📊 Tus estadísticas</p>
+    <div class="bars">${weeks.map((n, i) => `<div class="barcol"><div style="height:${Math.round(n / max * 100)}%"></div><span>${i === 7 ? `${n} · esta` : n}</span></div>`).join("")}</div>
+    <p class="tiny muted">Sesiones por semana (últimas 8) · ${minutes} min entrenados este mes</p>
+    ${t.length ? `<p class="small" style="font-weight:700">Récords</p><div class="grid3" style="grid-template-columns:repeat(4,1fr)">${rec(Math.max(...t.map((x) => x.pushups)), "flexiones")}${rec(`${Math.max(...t.map((x) => x.plankSeconds))} s`, "plancha")}${rec(Math.max(...t.map((x) => x.burpees)), "burpees")}${rec(runs.length ? `${Math.min(...runs)}'` : "—", "5 km")}</div>` : ""}
+  </div>`;
+}
+
+let workoutVoice = (() => { try { return localStorage.getItem("justiciero.workout.voice") !== "0"; } catch (e) { return true; } })();
+function sayWorkout(text) {
+  if (!workoutVoice || !("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "es-ES";
+  const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith("es"));
+  if (voice) u.voice = voice;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+function announceWork(s) {
+  const b = s.w.blocks[s.block];
+  const amount = b.seconds ? (b.seconds >= 60 ? `${Math.round(b.seconds / 60)} minutos` : `${b.seconds} segundos`) : `${String(b.reps).replace("/lado", " por lado")} repeticiones`;
+  sayWorkout(`${b.exercise.name}. Serie ${s.set + 1} de ${b.sets}. ${amount}.`);
+}
+
+/* ---------- Tus productos (copia de GlowProductsView / GroqCoach.swift) ---------- */
+
+const PRODUCT_EMOJI = { limpiador: "🫧", exfoliante: "✨", serum: "💧", contorno: "👁️", hidratante: "🧴", protector: "☀️", champu: "🚿",
+  acondicionador: "💆", gel: "🛁", peinado: "💨", barba: "🧔", desodorante: "🌬️", dientes: "🦷", otro: "📦" };
+const SLOT_EMOJI = { manana: "☀️", noche: "🌙", ducha: "🚿", semanal: "📅" };
+const productKind = (id) => GLOW.productKinds.find((k) => k.id === id) || GLOW.productKinds[GLOW.productKinds.length - 1];
+const careSummary = (p) => `Piel ${p.skin.toLowerCase()}${p.skinConcerns.length ? ` (${p.skinConcerns.join(", ").toLowerCase()})` : ""}. `
+  + `Pelo ${p.hair.toLowerCase()}${p.hairConcerns.length ? ` (${p.hairConcerns.join(", ").toLowerCase()})` : ""}.`;
+const careProfile = () => state.careProfile || { skin: "Normal", skinConcerns: [], hair: "Liso", hairConcerns: [] };
+const products = () => state.products || [];
+const routine = (slot) => products().filter((p) => productKind(p.kind).slots.includes(slot)).sort((a, b) => productKind(a.kind).order - productKind(b.kind).order);
+const missingEssentials = () => GLOW.essentials.filter((id) => !products().some((p) => p.kind === id)).map(productKind);
+const VERDICT = { bien: ["✓ Te va bien", "var(--success)"], ajustar: ["⚙ Ajusta el uso", "var(--accent)"], cambiar: ["↺ Cámbialo", "var(--danger)"] };
+const verdictPill = (v) => (v ? pill(VERDICT[v][0], VERDICT[v][1]) : "");
+let productUI = { loading: false, error: null };
+let productDraft = null;
+
+function productsCard() {
+  const n = products().length, change = products().filter((p) => p.verdict === "cambiar").length, miss = missingEssentials().length;
+  return link("#/productos", `<span style="font-size:1.6rem">🧴</span><div class="grow"><p class="title">Tus productos</p>
+    <p class="small muted">${n ? `${n} productos${change ? ` · ${change} para cambiar` : ""}${miss ? ` · te faltan ${miss}` : ""}` : "Escanea lo que usas en piel, pelo y barba y te digo qué te conviene."}</p></div>`);
+}
+
+function viewProducts() {
+  const review = state.routineReview, rl = (title, items, color) => (items && items.length
+    ? `<p class="tiny" style="font-weight:700;color:${color}">${title}</p><ul style="--c:${color}">${items.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>` : "");
+  return {
+    title: "Tus productos", back: "#/glow",
+    html: `<div class="stack">
+      <p class="muted">${esc(GLOW.productsIntro)}</p>
+      ${link("#/piel-pelo", `<span style="font-size:1.6rem">🪞</span><div class="grow"><p class="title">Tu piel y tu pelo</p>
+        <p class="small muted">${state.careProfile ? esc(careSummary(state.careProfile)) : "Dinos cómo son para que las recomendaciones sean para ti."}</p></div>`)}
+      <a class="btn" href="#/producto/nuevo">📷 Escanear un producto</a>
+      ${missingEssentials().length ? callout("warning", `**Te falta para una rutina completa:** ${missingEssentials().map((k) => k.title).join(", ").toLowerCase()}.`) : ""}
+      ${GLOW.slots.map((slot, i) => {
+        const items = routine(slot);
+        return items.length ? section(GLOW.slotTitles[i], SLOT_EMOJI[slot]) + items.map((p, n) => link(`#/producto/${p.id}`, `<strong style="color:var(--accent);width:18px">${n + 1}</strong>
+          ${p.photo ? `<img class="pthumb" data-photo="${esc(p.photo)}" alt="">` : `<span class="pthumb photo-empty" style="font-size:1.3rem">${PRODUCT_EMOJI[p.kind] || "📦"}</span>`}
+          <div class="grow"><p class="title">${esc(p.name || productKind(p.kind).title)}</p><p class="tiny muted">${esc(productKind(p.kind).title)}${p.brand ? ` · ${esc(p.brand)}` : ""}</p></div>
+          ${verdictPill(p.verdict)}`)).join("") : "";
+      }).join("")}
+      ${products().length ? `${section("Revisión de tu rutina", "🤖")}<div class="card stack" style="gap:8px">
+        ${review ? `<p class="small">${esc(review.summary)}</p>${rl("Cuidado con", review.conflicts, "var(--danger)")}${rl("Te falta", review.missing, "var(--accent)")}${rl("Lo que más te ayudaría", review.changes, "var(--success)")}`
+          : `<p class="small muted">La IA revisa todos tus productos juntos: si alguno choca con otro, qué te falta para tu piel y qué cambiar primero.</p>`}
+        ${groqKey() ? `<button class="btn ghost" data-act="routine-review" ${productUI.loading ? "disabled" : ""}>🤖 ${review ? "Volver a revisar" : "Revisar mi rutina"}</button>` : `<a class="btn ghost" href="#/ia">🔑 Configura tu clave de Groq</a>`}
+        ${productUI.loading ? `<p class="small center muted">Revisando tu rutina…</p>` : ""}${productUI.error ? `<p class="small" style="color:var(--danger)">${esc(productUI.error)}</p>` : ""}</div>` : ""}
+      ${callout("info", GLOW.productsWarning)}
+    </div>`,
+  };
+}
+
+function viewCareProfile() {
+  const p = careProfile();
+  const chips = (key, options) => `<div class="chips wrap">${options.map((o) => `<button class="chip ${p[key].includes(o) ? "on" : ""}" data-act="care-toggle" data-k="${key}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  const single = (key, options) => `<div class="chips wrap">${options.map((o) => `<button class="chip ${p[key] === o ? "on" : ""}" data-act="care-set" data-k="${key}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  return {
+    title: "Tu piel y tu pelo", back: "#/productos",
+    html: `<div class="stack">
+      ${section("Tipo de piel", "🧴")}${single("skin", GLOW.skinTypes)}
+      ${section("Qué te preocupa de la piel", "🔍")}${chips("skinConcerns", GLOW.skinConcerns)}
+      ${section("Tipo de pelo", "💇")}${single("hair", GLOW.hairTypes)}
+      ${section("Qué te preocupa del pelo y la barba", "🧔")}${chips("hairConcerns", GLOW.hairConcerns)}
+      <a class="btn" href="#/productos">✓ Listo</a>
+    </div>`,
+  };
+}
+
+function viewProduct(id) {
+  if (id === "nuevo") {
+    if (!productDraft || !productDraft.isNew) productDraft = { isNew: true, newPhoto: null, p: { id: String(Date.now()), date: Date.now(), kind: "otro", name: "", brand: "", photo: null, ingredients: [], verdict: null, reasons: [], howTo: "", change: "", warning: "" } };
+  } else if (!productDraft || productDraft.p.id !== id) {
+    const found = products().find((x) => x.id === id);
+    if (!found) return null;
+    productDraft = { isNew: false, newPhoto: null, p: JSON.parse(JSON.stringify(found)) };
+  }
+  const d = productDraft, p = d.p, kind = productKind(p.kind);
+  const list = (items, color) => `<ul style="--c:${color}">${items.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>`;
+  const moments = kind.slots.map((s) => GLOW.slotTitles[GLOW.slots.indexOf(s)]).join(" y ").toLowerCase();
+  return {
+    title: d.isNew ? "Nuevo producto" : p.name || kind.title, back: "#/productos", hideTabs: d.isNew,
+    html: `<div class="stack">
+      <div class="row top">${p.photo ? `<img class="pphoto" data-photo="${esc(p.photo)}" alt="">` : `<div class="pphoto photo-empty" style="font-size:2rem">📷</div>`}
+        <div class="grow stack" style="gap:8px"><p class="tiny muted">Foto de la etiqueta, mejor la de atrás con los ingredientes.</p>
+          <label class="btn ghost small" style="text-align:center;cursor:pointer">📷 ${p.photo ? "Cambiar foto" : "Hacer o elegir foto"}<input type="file" accept="image/*" data-product-photo hidden></label></div></div>
+      ${p.photo ? (groqKey() ? `<button class="btn" data-act="product-ai" ${productUI.loading ? "disabled" : ""}>🤖 ${p.verdict ? "Volver a analizar" : "Analizar con IA"}</button>`
+        : `<a class="btn ghost" href="#/ia">🔑 Configura tu clave de Groq para analizarlo</a>`) : ""}
+      ${productUI.loading ? `<p class="small center muted">Leyendo la etiqueta…</p>` : ""}${productUI.error ? `<p class="small" style="color:var(--danger)">${esc(productUI.error)}</p>` : ""}
+      ${p.verdict ? `<div class="card stack" style="gap:8px"><div>${verdictPill(p.verdict)}</div>
+        ${p.reasons.length ? list(p.reasons, "var(--accent)") : ""}${p.warning ? callout("warning", p.warning) : ""}
+        ${p.change ? `<p class="tiny" style="font-weight:700;color:var(--success)">${p.verdict === "bien" ? "Para sacarle más partido" : "Qué buscar en su lugar"}</p><p class="small">${esc(p.change)}</p>` : ""}
+        ${p.ingredients.length ? `<p class="tiny muted" style="font-weight:700">Ingredientes clave</p>${list(p.ingredients, "var(--muted)")}` : ""}</div>` : ""}
+      ${section("Producto", "📦")}
+      <div class="card stack" style="gap:8px"><input data-product="name" placeholder="Nombre" value="${esc(p.name)}"><input data-product="brand" placeholder="Marca" value="${esc(p.brand)}">
+        <select data-product-kind>${GLOW.productKinds.map((k) => `<option value="${k.id}" ${k.id === p.kind ? "selected" : ""}>${PRODUCT_EMOJI[k.id] || ""} ${esc(k.title)}</option>`).join("")}</select></div>
+      ${section("Cómo usarlo", "🔢")}
+      <div class="card"><p class="small">${esc(p.howTo || kind.howTo)}</p></div>
+      <p class="tiny muted">Momento: ${esc(moments)}</p>
+      <button class="btn" data-act="product-save">✓ Guardar</button>
+      ${d.isNew ? "" : `<button class="linkbtn small" style="color:var(--danger)" data-act="product-delete">Quitar de mis productos</button>`}
+      ${callout("info", GLOW.productsWarning)}
+    </div>`,
+  };
+}
+
+function productPrompt(profile) {
+  const kinds = GLOW.productKinds.map((k) => `${k.id} (${k.title})`).join(", ");
+  return "Eres un asesor de cuidado personal prudente. Lee la etiqueta de este producto (nombre, marca, tipo e ingredientes) y valora si le conviene a esta persona. "
+    + `Perfil: ${careSummary(profile)} `
+    + `Responde SOLO con JSON: {"nombre": "", "marca": "", "tipo": uno de [${kinds}], "ingredientes_clave": ["máximo 6, con lo que hacen"], `
+    + '"valoracion": "bien" o "ajustar" o "cambiar", "motivos": ["2 o 3 motivos concretos para su perfil"], '
+    + '"como_usar": "cuándo, cuánto y en qué orden de la rutina", '
+    + '"recomendacion": "si conviene cambiarlo, qué tipo de producto e ingredientes buscar en su lugar (sin inventar marcas); si está bien, cómo sacarle más partido", '
+    + '"aviso": "solo si hay algo a tener en cuenta (perfume o alcohol en piel sensible, aceites que obstruyen poros con acné, no usar con otro activo...), si no, vacío"}. '
+    + 'Si no se lee bien la etiqueta, dilo en "motivos" y valora con lo que veas. No diagnostiques enfermedades ni recomiendes medicamentos con receta: si hace falta, di que consulte al médico. En español de España.';
+}
+
+async function groqChatJSON(body, key) {
+  const data = await groqFetch("/chat/completions", key, body);
+  const text = data.choices[0].message.content;
+  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+}
+const strItems = (v, n = 6, max = 200) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, n).map((x) => x.slice(0, max)) : []);
+
+async function productAnalyze() {
+  const d = productDraft, key = groqKey();
+  if (!d || !d.p.photo || !key) return;
+  if (!confirm("Se enviará a Groq la foto de la etiqueta (reducida) y tu tipo de piel y pelo para analizarla. ¿Continuar?")) return;
+  productUI = { loading: true, error: null }; render();
+  try {
+    const url = await blobToDataURL(await compressImage(await photoGet(d.p.photo), 1024, 0.75));
+    const body = (model) => ({ model, temperature: 0.3, messages: [{ role: "user", content: [{ type: "text", text: productPrompt(careProfile()) }, { type: "image_url", image_url: { url } }] }] });
+    let model = (() => { try { return localStorage.getItem(GROQ_VISION) || GROQ_DEFAULT_VISION; } catch (e) { return GROQ_DEFAULT_VISION; } })();
+    let json;
+    try { json = await groqChatJSON(body(model), key); } catch (e) {
+      if (!((e.status === 400 || e.status === 404) && /model/.test(e.body || ""))) throw e;
+      model = await groqPickVisionModel(key);
+      try { localStorage.setItem(GROQ_VISION, model); } catch (_) { /* sin almacenamiento */ }
+      json = await groqChatJSON(body(model), key);
+    }
+    const p = d.p, s = (k, max) => (typeof json[k] === "string" ? json[k].slice(0, max) : "");
+    if (s("nombre", 80)) p.name = s("nombre", 80);
+    if (s("marca", 60)) p.brand = s("marca", 60);
+    if (GLOW.productKinds.some((k) => k.id === json.tipo)) p.kind = json.tipo;
+    p.ingredients = strItems(json.ingredientes_clave);
+    const v = String(json.valoracion || "").toLowerCase();
+    p.verdict = ["bien", "ajustar", "cambiar"].includes(v) ? v : "ajustar";
+    p.reasons = strItems(json.motivos);
+    p.howTo = s("como_usar", 400); p.change = s("recomendacion", 500); p.warning = s("aviso", 300);
+    productUI = { loading: false, error: null };
+  } catch (e) {
+    productUI = { loading: false, error: e instanceof SyntaxError ? "La respuesta de la IA no era válida. Prueba otra vez." : e.message };
+  }
+  render();
+}
+
+async function routineReviewAI() {
+  const key = groqKey();
+  if (!key) return;
+  productUI = { loading: true, error: null }; render();
+  try {
+    const list = products().map((p) => `- ${productKind(p.kind).title}: ${p.name || "sin nombre"}${p.brand ? ` (${p.brand})` : ""}${p.ingredients.length ? `. Ingredientes: ${p.ingredients.join(", ")}` : ""}`).join("\n");
+    const prompt = `Eres un asesor de cuidado personal prudente. Perfil: ${careSummary(careProfile())} Estos son los productos que usa:\n${list}\n`
+      + 'Revisa la rutina completa. Responde SOLO con JSON: {"resumen": "2 frases", "conflictos": ["productos o activos que no conviene usar juntos o a la vez"], '
+      + '"faltan": ["tipos de producto que le faltan para su perfil"], "cambios": ["3 cambios concretos que más mejorarían su piel, pelo o barba"]}. '
+      + "No recomiendes medicamentos con receta ni marcas inventadas. En español de España.";
+    const json = await groqChatJSON({ model: groqModel(), temperature: 0.4, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }, key);
+    const review = { date: Date.now(), summary: String(json.resumen || "").slice(0, 500), conflicts: strItems(json.conflictos, 6, 240), missing: strItems(json.faltan, 6, 240), changes: strItems(json.cambios, 6, 240) };
+    commit((s) => { s.routineReview = review; }, false);
+    productUI = { loading: false, error: null };
+  } catch (e) {
+    productUI = { loading: false, error: e instanceof SyntaxError ? "La respuesta de la IA no era válida. Prueba otra vez." : e.message };
+  }
+  render();
+}
+
 /* ---------- Ruta a la autoridad ---------- */
 
 const currentRoute = () => AUTHORITY.routes.find((r) => r.id === state.profile.route) || AUTHORITY.routes[0];
@@ -1136,8 +1767,8 @@ function dailyPlanSection() {
 }
 
 function viewWeek() {
-  const dailyIds = [...HABITS.daily, ...REBOOT.daily].map((d) => d.id);
-  const KIND_ICON = { entreno: "💪", dojo: "🥋", mision: "🎯", kim: "👁️", escenario: "🎭", test: "⏱️", salida: "📍", voluntariado: "❤️", descanso: "🛌", ruta: "🛡️", mental: "🧠", reinicio: "🔄" };
+  const dailyIds = [...HABITS.daily, ...REBOOT.daily, ...GLOW.daily].map((d) => d.id);
+  const KIND_ICON = { entreno: "💪", dojo: "🥋", mision: "🎯", kim: "👁️", escenario: "🎭", test: "⏱️", salida: "📍", voluntariado: "❤️", descanso: "🛌", ruta: "🛡️", mental: "🧠", reinicio: "🔄", glow: "✨" };
   const now = new Date();
   return {
     title: "Tu semana", back: "#/base",
@@ -1226,7 +1857,7 @@ function viewBase() {
       <div class="grid3">
         ${stat(streak(), "Racha (días)", "🔥")}${stat(workoutsThisWeek(), "Entrenos semana", "🏃")}${stat(programWeek(), "Semana", "📅")}
       </div>
-      ${state.trainingPlan ? "" : planCTA()}
+      ${state.trainingPlan ? glowCard() : planCTA()}
       ${isRebootActive() ? rebootCard() : ""}
       ${dailyPlanSection()}
       ${link(`#/fase/${phase.id}`, `
@@ -1280,13 +1911,14 @@ function viewTraining() {
     html: `<div class="stack">
       ${a ? planCard() : planCTA()}
       ${session ? `<a class="btn" href="#/entreno/${session.id}">▶ ${planDone(new Date()) ? "Repetir la sesión de hoy" : "Empezar la sesión de hoy"}</a>` : ""}
-      ${a ? progressionCard(a, Math.max(1, planWeekOf(a))) : `<p class="small muted">Tu plan te dice qué entrenar cada día y sube de nivel solo. Sustituye a las sesiones sueltas de antes.</p>`}
+      ${a ? suggestionBanner() + progressionCard(a, Math.max(1, planWeekOf(a))) : `<p class="small muted">Tu plan te dice qué entrenar cada día y sube de nivel solo. Sustituye a las sesiones sueltas de antes.</p>`}
       ${dojoCard()}
       <p class="tiny muted">Además del plan, a partir de la Fase 1: 2–3 clases del Dojo a la semana. Deja al menos un día de descanso total.</p>
       <div class="grid3">${stat(`${workoutsThisWeek()}/${a ? a.days : 3}`, "Esta semana", "📅")}${stat(state.workouts.length, "Totales", "🔥")}${stat(state.tests.length, "Tests físicos", "📈")}</div>
       <a class="btn ghost" href="#/test">⏱ Registrar test físico</a>
+      ${statsCard()}
       ${section("Extras para los días de descanso", "🍃")}
-      ${WORKOUTS.filter((w) => w.id === "movilidad" || w.id === "caidas").map((w) => workoutRow(w, false)).join("")}
+      ${WORKOUTS.filter((w) => ["postura", "movilidad", "caidas"].includes(w.id)).map((w) => workoutRow(w, false)).join("")}
       ${state.workouts.length ? `${section("Historial reciente", "🕘")}
         <div class="card list">${state.workouts.slice(0, 10).map((w) =>
           `<div class="list-item small"><span class="grow">${esc(w.name)}</span><span class="muted">${fmtDate(w.date)}</span></div>`).join("")}</div>` : ""}
@@ -1326,7 +1958,7 @@ function viewMore() {
       ${section("Tu mente")}
       <div class="card list" style="padding:4px 16px">${item("#/mente", "🧠", "Entrenamiento mental")}${item("#/sos-mental", "💜", "Momento difícil")}${item("#/reinicio", "🔄", "Reinicio")}</div>
       ${section("Tu entreno")}
-      <div class="card list" style="padding:4px 16px">${item("#/plan", "✨", "Tu plan de entreno")}${item("#/ia", "🤖", "Entrenador IA")}</div>
+      <div class="card list" style="padding:4px 16px">${item("#/plan", "✨", "Tu plan de entreno")}${item("#/glow", "🪞", "Glow up")}${item("#/ia", "🤖", "Entrenador IA")}</div>
       ${section("Tu camino")}
       <div class="card list" style="padding:4px 16px">${item("#/autoridad", "🛡️", "Ruta a la autoridad")}</div>
       ${section("En la calle")}
@@ -1405,15 +2037,18 @@ function viewWorkout(id) {
       <a class="btn" href="#/sesion/${w.id}">▶ Empezar sesión guiada</a>
       <button class="btn ghost" data-act="workout-quick" data-id="${w.id}">✓ Ya lo he hecho: marcar como completado (+${XP.workout} XP)</button>
       ${doneToday(w.id) ? `<p class="tiny center" style="color:var(--success)">✓ Ya has registrado este entreno hoy</p>` : ""}
+      ${quickFeelFor === w.id ? `<p class="small center" style="font-weight:700">¿Qué tal te ha resultado?</p>${feelPicker("feel-log", (state.workouts.find((x) => x.workoutID === w.id) || {}).feel)}` : ""}
     </div>`,
   };
 }
 
 let session = null;
+let quickFeelFor = null;
 
 function startSession(w) {
-  session = { w, block: 0, set: 0, stage: "work", remaining: w.blocks[0].seconds || 0, running: false, start: Date.now(), saved: false };
+  session = { w, block: 0, set: 0, stage: "work", remaining: w.blocks[0].seconds || 0, running: false, start: Date.now(), saved: false, feel: 2 };
   requestWakeLock();
+  announceWork(session);
 }
 
 function sessionAdvance() {
@@ -1424,13 +2059,18 @@ function sessionAdvance() {
   s.stage = "work";
   s.running = false;
   s.remaining = s.w.blocks[s.block].seconds || 0;
+  announceWork(s);
 }
 
 function sessionFinishSet() {
   const s = session, b = s.w.blocks[s.block];
   s.running = false;
-  if (s.set + 1 >= b.sets && s.block + 1 >= s.w.blocks.length) { s.set = b.sets; s.stage = "finished"; beep(3); return; }
-  if (b.rest > 0) { s.stage = "rest"; s.remaining = b.rest; beep(1); }
+  if (s.set + 1 >= b.sets && s.block + 1 >= s.w.blocks.length) { s.set = b.sets; s.stage = "finished"; beep(3); sayWorkout("Sesión completada. Buen trabajo."); return; }
+  if (b.rest > 0) {
+    s.stage = "rest"; s.remaining = b.rest; beep(1);
+    const next = s.set + 1 < b.sets ? `${b.exercise.name}, serie ${s.set + 2}` : s.w.blocks[s.block + 1].exercise.name;
+    sayWorkout(`Descanso. Siguiente: ${next}.`);
+  }
   else sessionAdvance();
 }
 
@@ -1440,6 +2080,7 @@ function sessionTick() {
   const b = s.w.blocks[s.block];
   if (s.stage === "rest" || (s.stage === "work" && s.running && b.seconds)) {
     s.remaining = Math.max(0, s.remaining - 1);
+    if (s.remaining === 3) sayWorkout("Tres, dos, uno");
     if (s.remaining === 0) {
       if (s.stage === "work") sessionFinishSet();
       else { beep(2); sessionAdvance(); }
@@ -1481,11 +2122,13 @@ function viewSession(id) {
       <div class="huge-ico">✅</div>
       <p class="h2 center">Sesión completada</p>
       <p class="center muted">Cada sesión te acerca un paso más. Hidrátate y estira.</p>
+      <p class="title center">¿Qué tal te ha resultado?</p>
+      ${feelPicker("feel-set", s.feel)}
       <button class="btn" style="--c:var(--success)" data-act="session-save">Registrar sesión (+${XP.workout} XP)</button>`;
   }
   return {
     title: w.name, back: `#/entreno/${w.id}`, hideTabs: true,
-    action: s.stage === "finished" ? "" : `<button class="linkbtn" data-act="session-end">Terminar</button>`,
+    action: `<button class="linkbtn" data-act="workout-voice" aria-label="Voz">${workoutVoice ? "🔊" : "🔇"}</button>${s.stage === "finished" ? "" : `<button class="linkbtn" data-act="session-end">Terminar</button>`}`,
     html: `<div class="session">${bar(doneSets / total)}${body}</div>`,
   };
 }
@@ -2470,6 +3113,12 @@ const ROUTES = [
   [/^#\/nutricion$/, viewNutrition],
   [/^#\/mallorca$/, viewMallorca],
   [/^#\/ia$/, viewCoachSettings],
+  [/^#\/glow$/, viewGlow],
+  [/^#\/glow-revision$/, viewGlowCheckin],
+  [/^#\/glow-comparar$/, viewGlowCompare],
+  [/^#\/productos$/, viewProducts],
+  [/^#\/piel-pelo$/, viewCareProfile],
+  [/^#\/producto\/([\w-]+)$/, viewProduct],
   [/^#\/impulso$/, viewUrge],
   [/^#\/ruta\/([\w-]+)$/, viewRoute],
   [/^#\/perfil$/, viewProfile],
@@ -2483,7 +3132,7 @@ const ROUTES = [
 function tabFor(hash) {
   const map = { fase: "#/programa", entreno: "#/entreno", sesion: "#/entreno", test: "#/entreno", modulo: "#/academia", leccion: "#/academia",
     codigo: "#/academia", escenarios: "#/academia", escenario: "#/academia", kim: "#/academia",
-    sucesos: "#/mas", semana: "#/base", autoridad: "#/mas", ruta: "#/mas", mente: "#/mas", practica: "#/mas", reinicio: "#/mas", impulso: "#/mas", plan: "#/entreno", "plan-test": "#/entreno", nutricion: "#/entreno", mallorca: "#/mas", ia: "#/mas", "sos-mental": "#/base", dojo: "#/entreno", cinturon: "#/entreno", tecnicas: "#/entreno", tecnica: "#/entreno", clase: "#/entreno" };
+    sucesos: "#/mas", semana: "#/base", autoridad: "#/mas", ruta: "#/mas", mente: "#/mas", practica: "#/mas", reinicio: "#/mas", impulso: "#/mas", plan: "#/entreno", "plan-test": "#/entreno", nutricion: "#/entreno", mallorca: "#/mas", ia: "#/mas", glow: "#/mas", "glow-revision": "#/mas", "glow-comparar": "#/mas", productos: "#/mas", "piel-pelo": "#/mas", producto: "#/mas", "sos-mental": "#/base", dojo: "#/entreno", cinturon: "#/entreno", tecnicas: "#/entreno", tecnica: "#/entreno", clase: "#/entreno" };
   const key = hash.split("/")[1];
   return TABS.find(([h]) => h === hash)?.[0] || map[key] || "#/mas";
 }
@@ -2507,6 +3156,11 @@ function render() {
   if (hash !== lastHash && hash !== "#/plan-test") quiz = null;
   if (hash !== lastHash && hash !== "#/plan") planWeekSel = 0;
   if (hash !== lastHash) coach.error = null;
+  if (hash !== lastHash && hash !== "#/glow-revision" && glowDraft) { glowDraft.newPhotos.forEach((n) => photoDel(n).catch(() => {})); glowDraft = null; }
+  if (hash !== lastHash && hash !== "#/glow-comparar") glowCmp = { before: null, after: null, slider: false, loading: false, error: null };
+  if (hash !== lastHash && !hash.startsWith("#/entreno/")) quickFeelFor = null;
+  if (hash !== lastHash) productUI = { loading: false, error: null };
+  if (hash !== lastHash && !hash.startsWith("#/producto/") && productDraft) { if (productDraft.newPhoto) photoDel(productDraft.newPhoto).catch(() => {}); productDraft = null; }
   if (hash !== lastHash && !hash.startsWith("#/clase")) { if (dojoClass) stopSpeech(); dojoClass = null; }
   if (hash !== lastHash && !hash.startsWith("#/escenario/")) scenarioPlay = null;
   if (hash !== lastHash && hash !== "#/kim") kim = { stage: "menu", hard: kim.hard };
@@ -2523,6 +3177,7 @@ function render() {
   $("#app").innerHTML = view.html;
   window.scrollTo(0, scrollY);
   lastHash = hash;
+  hydratePhotos();
 }
 
 /* ---------- Acciones ---------- */
@@ -2667,8 +3322,85 @@ const ACTIONS = {
   "workout-quick": (d) => {
     const w = findWorkout(d.id);
     logWorkout(w, w.minutes);
+    quickFeelFor = w.id;
     render();
   },
+  "feel-set": (d) => { session.feel = Number(d.v); render(); },
+  "feel-log": (d) => {
+    commit((s) => { const log = s.workouts.find((x) => x.workoutID === quickFeelFor); if (log) log.feel = Number(d.v); });
+    toast("Gracias: así ajusto tu nivel");
+  },
+  "workout-voice": () => {
+    workoutVoice = !workoutVoice;
+    try { localStorage.setItem("justiciero.workout.voice", workoutVoice ? "1" : "0"); } catch (e) { /* sin almacenamiento */ }
+    if (!workoutVoice) stopSpeech();
+    render();
+  },
+  suggest: (d) => {
+    const s = levelSuggestion();
+    commit((st) => {
+      if (d.v === "1" && s) st.trainingPlan.level = Math.min(3, Math.max(0, st.trainingPlan.level + (s === "up" ? 1 : -1)));
+      const newest = st.workouts.find((w) => w.workoutID.startsWith("plan-") && w.feel != null);
+      st.levelSuggestionSeen = newest ? newest.id : null;
+    });
+  },
+  "glow-rate": (d) => { glowDraft.ratings[d.q] = Number(d.v); render(); },
+  "glow-save": () => {
+    const g = glowDraft;
+    GLOW.questions.forEach((q) => { if (g.ratings[q.id] == null) g.ratings[q.id] = 3; });
+    const { newPhotos, ...checkin } = g;
+    commit((s) => {
+      s.glowStart = s.glowStart || Date.now();
+      s.glowCheckins = (s.glowCheckins || []).filter((c) => c.id !== checkin.id);
+      s.glowCheckins.push(checkin);
+      s.glowCheckins.sort((a, b) => a.date - b.date);
+      const k = dayKey(new Date(checkin.date));
+      s.habitLog[k] = s.habitLog[k] || [];
+      if (!s.habitLog[k].includes("glow-revision")) s.habitLog[k].push("glow-revision");
+      if (checkin.weightKg) { s.weights = s.weights || []; s.weights.push({ id: String(Date.now()), date: Date.now(), kg: checkin.weightKg }); }
+      markActive();
+    }, false);
+    // La puntuación se calcula con la revisión ya guardada (cuenta las rutinas de ese día).
+    commit((s) => { const c = s.glowCheckins.find((x) => x.id === checkin.id); c.score = glowScore(new Date(c.date), c); }, false);
+    glowDraft = null;
+    toast("Revisión guardada");
+    location.hash = "#/glow";
+  },
+  "glow-delete": () => {
+    if (!confirm("Se borran todas tus fotos y revisiones de este dispositivo. No se puede deshacer. ¿Continuar?")) return;
+    photoClear().catch(() => {});
+    commit((s) => { s.glowCheckins = []; s.glowStart = null; });
+  },
+  "glow-view": (d) => { glowCmp.slider = d.v === "1"; render(); },
+  "glow-ai": () => glowAnalyze(),
+  "care-set": (d) => commit((s) => { s.careProfile = { ...careProfile(), [d.k]: d.v }; s.routineReview = null; }),
+  "care-toggle": (d) => commit((s) => {
+    const p = { ...careProfile() };
+    p[d.k] = p[d.k].includes(d.v) ? p[d.k].filter((x) => x !== d.v) : [...p[d.k], d.v];
+    s.careProfile = p; s.routineReview = null;
+  }),
+  "product-ai": () => productAnalyze(),
+  "product-save": () => {
+    const d = productDraft;
+    commit((s) => {
+      s.products = s.products || [];
+      const i = s.products.findIndex((x) => x.id === d.p.id);
+      if (i >= 0) { const old = s.products[i].photo; if (old && old !== d.p.photo) photoDel(old).catch(() => {}); s.products[i] = d.p; } else s.products.push(d.p);
+      s.routineReview = null;
+    }, false);
+    productDraft = null;
+    toast("Producto guardado");
+    location.hash = "#/productos";
+  },
+  "product-delete": () => {
+    if (!confirm("¿Quitar este producto?")) return;
+    const p = productDraft.p;
+    if (p.photo) photoDel(p.photo).catch(() => {});
+    commit((s) => { s.products = s.products.filter((x) => x.id !== p.id); s.routineReview = null; }, false);
+    productDraft = null;
+    location.hash = "#/productos";
+  },
+  "routine-review": () => routineReviewAI(),
   "session-end": () => { session.running = false; session.stage = "finished"; render(); },
   "dojo-quick": (d) => {
     const b = BELTS[Number(d.id)];
@@ -2695,7 +3427,7 @@ const ACTIONS = {
   "session-save": () => {
     if (session.saved) return;
     session.saved = true;
-    logWorkout(session.w, Math.max(1, Math.round((Date.now() - session.start) / 60000)));
+    logWorkout(session.w, Math.max(1, Math.round((Date.now() - session.start) / 60000)), session.feel);
     location.hash = session.w.id.startsWith("plan-") ? "#/plan" : "#/entreno";
   },
   step: (d, el) => {
@@ -2798,7 +3530,7 @@ const ACTIONS = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
-  reset: () => { if (confirm("¿Borrar todo tu progreso? No se puede deshacer.")) { state = defaultState(); save(); location.hash = "#/base"; render(); } },
+  reset: () => { if (confirm("¿Borrar todo tu progreso? No se puede deshacer.")) { photoClear().catch(() => {}); state = defaultState(); save(); location.hash = "#/base"; render(); } },
   "onb-back": () => { onb.page--; renderOnboarding(); },
   "onb-next": () => {
     if (!onbCanContinue()) return;
@@ -2821,6 +3553,18 @@ document.addEventListener("click", (e) => {
 });
 
 document.addEventListener("input", (e) => {
+  const gk = e.target.dataset.glow;
+  if (gk && glowDraft) {
+    if (gk === "note") glowDraft.note = e.target.value.slice(0, 500);
+    else { const v = parseFloat(String(e.target.value).replace(",", ".")); glowDraft[gk] = Number.isFinite(v) && v > 0 ? v : null; }
+    return;
+  }
+  const pk = e.target.dataset.product;
+  if (pk && productDraft) { productDraft.p[pk] = e.target.value.slice(0, 80); return; }
+  if (e.target.dataset.glowSplit !== undefined) {
+    document.querySelectorAll(".compare-slider").forEach((el) => el.style.setProperty("--split", `${e.target.value}%`));
+    return;
+  }
   const q = e.target.dataset.quiz;
   if (q && quiz) {
     const v = parseFloat(String(e.target.value).replace(",", "."));
@@ -2838,6 +3582,33 @@ document.addEventListener("input", (e) => {
 
 document.addEventListener("change", (e) => {
   const t = e.target;
+  if (t.dataset.glowPose && t.files[0] && glowDraft) {
+    const pose = t.dataset.glowPose, draft = glowDraft;
+    compressImage(t.files[0]).then(async (blob) => {
+      const name = `glow-${Date.now()}-${pose}.jpg`;
+      await photoPut(name, blob);
+      const old = draft.photos[pose];
+      if (old && draft.newPhotos.includes(old)) { photoDel(old).catch(() => {}); draft.newPhotos = draft.newPhotos.filter((n) => n !== old); }
+      draft.photos[pose] = name;
+      draft.newPhotos.push(name);
+      if (glowDraft === draft) render();
+    }).catch(() => toast("No se pudo guardar la foto"));
+    return;
+  }
+  if (t.dataset.glowPick) { glowCmp[t.dataset.glowPick] = t.value; render(); return; }
+  if (t.dataset.productKind !== undefined && productDraft) { productDraft.p.kind = t.value; render(); return; }
+  if (t.dataset.productPhoto !== undefined && t.files[0] && productDraft) {
+    const draft = productDraft;
+    compressImage(t.files[0]).then(async (blob) => {
+      const name = `product-${Date.now()}.jpg`;
+      await photoPut(name, blob);
+      if (draft.newPhoto) photoDel(draft.newPhoto).catch(() => {});
+      draft.newPhoto = name;
+      draft.p.photo = name;
+      if (productDraft === draft) render();
+    }).catch(() => toast("No se pudo guardar la foto"));
+    return;
+  }
   if (t.dataset.act === "journal-kind") {
     const k = JOURNAL_KINDS[t.value];
     const form = t.closest("form");

@@ -24,6 +24,10 @@ struct TodayView: View {
                         NavigationLink { PlanQuizView() } label: { PlanCTA() }
                             .buttonStyle(.plain)
                     }
+                    if store.state.trainingPlan != nil {
+                        NavigationLink { GlowView() } label: { GlowCard() }
+                            .buttonStyle(.plain)
+                    }
                     if store.isRebootActive() {
                         NavigationLink {
                             RebootView()

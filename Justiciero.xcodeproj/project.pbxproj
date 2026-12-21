@@ -180,6 +180,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Justiciero;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Justiciero usa la cámara para las fotos de tu revisión mensual de glow up. Las fotos se guardan solo en tu iPhone.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Justiciero usa tu ubicación solo para saber tu ciudad y tu barrio y mostrarte los sucesos de tu zona. No se guarda ni se envía a nadie.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -210,6 +211,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Justiciero;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Justiciero usa la cámara para las fotos de tu revisión mensual de glow up. Las fotos se guardan solo en tu iPhone.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Justiciero usa tu ubicación solo para saber tu ciudad y tu barrio y mostrarte los sucesos de tu zona. No se guarda ni se envía a nadie.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
