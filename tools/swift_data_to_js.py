@@ -16,7 +16,7 @@ OUT = ROOT / "web" / "data.js"
 
 # Tipos con argumentos etiquetados -> objetos JS.
 OBJECT_TYPES = {"Phase", "Exercise", "Workout", "WorkoutBlock", "SkillModule", "Lesson",
-                "Scenario", "ScenarioOption", "CodeRule", "GearItem", "Technique", "Belt", "DojoRound", "HabitItem", "WeekTemplate", "AuthorityRoute", "RouteLink", "MentalPractice", "PlanMove", "Motion"}
+                "Scenario", "ScenarioOption", "CodeRule", "GearItem", "Technique", "Belt", "DojoRound", "HabitItem", "WeekTemplate", "AuthorityRoute", "RouteLink", "MentalPractice", "PlanMove", "Motion", "GlowPose", "GlowQuestion", "GlowPillar", "GlowLever"}
 
 
 def convert_literals(src: str) -> str:
@@ -131,6 +131,7 @@ def main():
     reboot = (DATA / "RebootData.swift").read_text()
     plan = (DATA / "PlanData.swift").read_text()
     motions = (DATA / "MotionData.swift").read_text()
+    glow = (DATA / "GlowData.swift").read_text()
 
     tips_body = body_of(program, "enum DailyTips")
     tips = re.search(r"static let all: \[String\] = (\[.*?\])\n", tips_body, re.S).group(1)
@@ -165,6 +166,8 @@ def main():
         + " nutritionIntro, nutritionWarning, plate, sampleDay, nutritionTips, ex: { mobility, briskWalk, easyRun, warmJog, strides } };\n})();",
         "const EXERCISES = (() => {" + exercises + "\n  return library;\n})();",
         f"const MOTIONS = {module(motions, 'enum MotionData')};",
+        "const GLOW = (() => {" + convert_literals(extract_statics(body_of(glow, "enum Glow")))
+        + "\n  return { intro, honesty, privacy, healthy, interval, poses, photoTips, pillars, questions, levers, review, weeklyCare, daily };\n})();",
     ]
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("\n\n".join(parts) + "\n")

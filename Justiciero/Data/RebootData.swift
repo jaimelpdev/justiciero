@@ -33,7 +33,7 @@ enum Reboot {
     static let barriers: [String] = [
         "Activa el bloqueo de sitios para adultos del iPhone: Ajustes › Tiempo de uso › Restricciones de contenido y privacidad › Restricciones de contenido › Contenido web › Limitar sitios web para adultos.",
         "Pon un código de Tiempo de uso que no sepas tú: que lo elija tu pareja o alguien de confianza.",
-        "El móvil duerme fuera del dormitorio. Usa un despertador normal.",
+        "Por la noche, el móvil solo como despertador: Ajustes › Tiempo de uso › Tiempo de inactividad con «Bloquear en tiempo de inactividad». Alarmas y llamadas siguen funcionando. Déjalo lejos de la cama.",
         "Deja de seguir cuentas y perfiles que te llevan al contenido.",
         "Nada de pantallas en la cama ni en el baño.",
         "Ten preparada una alternativa para tus horas de riesgo (la noche, el aburrimiento, después de discutir).",
@@ -42,8 +42,8 @@ enum Reboot {
     static let checkin = HabitItem(id: "reinicio", block: .noche, kind: .reinicio, title: "Check-in de reinicio",
                                    detail: "Antes de dormir, marca si hoy ha sido un día libre o si has recaído. Con sinceridad y sin castigarte.",
                                    minutes: 1, workout: nil)
-    static let phoneOut = HabitItem(id: "movil-fuera", block: .noche, kind: .habito, title: "Móvil fuera del dormitorio",
-                                    detail: "Déjalo cargando en otra habitación. Es la barrera que más funciona por la noche.",
+    static let phoneOut = HabitItem(id: "movil-fuera", block: .noche, kind: .habito, title: "Móvil lejos de la cama",
+                                    detail: "Con el Tiempo de inactividad activado y cargando lejos de la cama: sigue sonando la alarma y entran las llamadas, pero no puedes navegar.",
                                     minutes: 1, workout: nil)
 
     /// Hábitos fijos añadidos durante la semana de reinicio.

@@ -22,6 +22,9 @@ struct MoreView: View {
                     NavigationLink { PlanView() } label: {
                         Label("Tu plan de entreno", systemImage: "sparkles")
                     }
+                    NavigationLink { GlowView() } label: {
+                        Label("Glow up", systemImage: "sparkles.rectangle.stack")
+                    }
                     NavigationLink { CoachSettingsView() } label: {
                         Label("Entrenador IA", systemImage: "wand.and.stars")
                     }

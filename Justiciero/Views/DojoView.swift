@@ -401,6 +401,16 @@ final class Coach {
         synth.stopSpeaking(at: .immediate)
         synth.speak(utterance)
     }
+
+    /// Dice el texto tal cual, sin convertir los números de los golpes.
+    func sayPlain(_ text: String) {
+        guard enabled else { return }
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: "es-ES")
+        utterance.rate = 0.52
+        synth.stopSpeaking(at: .immediate)
+        synth.speak(utterance)
+    }
 }
 
 struct DojoClassView: View {

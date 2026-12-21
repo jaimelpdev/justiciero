@@ -185,6 +185,21 @@ enum Exercises {
         howTo: "Camina rápido moviendo los brazos, a un ritmo en el que te cueste un poco hablar. Por zonas iluminadas si es tarde.",
         easier: "Ritmo cómodo.")
 
+    // MARK: Postura
+
+    static let chinTuck = Exercise(id: "chin-tuck", name: "Barbilla atrás", icon: "person.crop.circle",
+        howTo: "De pie o sentado con la espalda recta, lleva la cabeza hacia atrás como si te hicieras papada, sin bajar la mirada. Aguanta 3 segundos y suelta. Corrige la cabeza adelantada del móvil.",
+        easier: "Hazlo apoyando la nuca en la pared.")
+    static let wallAngel = Exercise(id: "wall-angel", name: "Ángeles en la pared", icon: "figure.arms.open",
+        howTo: "Espalda, glúteos y cabeza pegados a la pared. Brazos en forma de W con los codos y las muñecas tocando la pared; súbelos hasta formar una Y y baja despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos.")
+    static let doorStretch = Exercise(id: "door-stretch", name: "Estiramiento de pecho en la puerta", icon: "door.left.hand.open",
+        howTo: "Antebrazos apoyados en el marco de una puerta, codos a la altura de los hombros. Da un paso adelante hasta notar el estiramiento en el pecho. Sin dolor.",
+        easier: "Con un solo brazo cada vez.")
+    static let scapSqueeze = Exercise(id: "scap-squeeze", name: "Retracción escapular", icon: "figure.strengthtraining.traditional",
+        howTo: "Brazos doblados a los lados. Junta las escápulas hacia atrás y hacia abajo como si quisieras sujetar un lápiz entre ellas. Aguanta 2 segundos y suelta.",
+        easier: "Menos repeticiones y más lento.")
+
     /// Todos los ejercicios de la biblioteca (el entrenador con IA solo puede elegir entre estos).
     static let library: [Exercise] = [
         jumpingJacks,
@@ -247,11 +262,26 @@ enum Exercises {
         kneeStrikes,
         slips,
         briskWalk,
+        chinTuck,
+        wallAngel,
+        doorStretch,
+        scapSqueeze,
     ]
 }
 
 extension Workout {
-    static let all: [Workout] = [cuevaA, cuevaB, movilidad, caidas, forjaFuerza, forjaCombate, carrera, agilidad, guardian]
+    static let all: [Workout] = [cuevaA, cuevaB, movilidad, caidas, forjaFuerza, forjaCombate, carrera, agilidad, guardian, postura]
+
+    static let postura = Workout(
+        id: "postura", name: "Postura", focus: "Cabeza, hombros y espalda en su sitio",
+        place: "Casa", minPhase: 0, minutes: 5,
+        notes: "5 minutos al día corrigen la postura del móvil y te hacen parecer más alto y seguro.",
+        blocks: [
+            WorkoutBlock(exercise: Exercises.chinTuck, sets: 2, reps: "10", seconds: nil, rest: 10),
+            WorkoutBlock(exercise: Exercises.wallAngel, sets: 2, reps: "8", seconds: nil, rest: 15),
+            WorkoutBlock(exercise: Exercises.scapSqueeze, sets: 2, reps: "12", seconds: nil, rest: 10),
+            WorkoutBlock(exercise: Exercises.doorStretch, sets: 1, reps: nil, seconds: 40, rest: 0),
+        ])
 
     static let cuevaA = Workout(
         id: "cueva-a", name: "Cueva A · Fuerza base", focus: "Fuerza general con tu peso",

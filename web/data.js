@@ -498,6 +498,20 @@ const WORKOUTS = (() => {
         howTo: "Camina rápido moviendo los brazos, a un ritmo en el que te cueste un poco hablar. Por zonas iluminadas si es tarde.",
         easier: "Ritmo cómodo."}
 
+
+    const chinTuck = {id: "chin-tuck", name: "Barbilla atrás", icon: "person.crop.circle",
+        howTo: "De pie o sentado con la espalda recta, lleva la cabeza hacia atrás como si te hicieras papada, sin bajar la mirada. Aguanta 3 segundos y suelta. Corrige la cabeza adelantada del móvil.",
+        easier: "Hazlo apoyando la nuca en la pared."}
+    const wallAngel = {id: "wall-angel", name: "Ángeles en la pared", icon: "figure.arms.open",
+        howTo: "Espalda, glúteos y cabeza pegados a la pared. Brazos en forma de W con los codos y las muñecas tocando la pared; súbelos hasta formar una Y y baja despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const doorStretch = {id: "door-stretch", name: "Estiramiento de pecho en la puerta", icon: "door.left.hand.open",
+        howTo: "Antebrazos apoyados en el marco de una puerta, codos a la altura de los hombros. Da un paso adelante hasta notar el estiramiento en el pecho. Sin dolor.",
+        easier: "Con un solo brazo cada vez."}
+    const scapSqueeze = {id: "scap-squeeze", name: "Retracción escapular", icon: "figure.strengthtraining.traditional",
+        howTo: "Brazos doblados a los lados. Junta las escápulas hacia atrás y hacia abajo como si quisieras sujetar un lápiz entre ellas. Aguanta 2 segundos y suelta.",
+        easier: "Menos repeticiones y más lento."}
+
     const library = [
         jumpingJacks,
         squats,
@@ -559,10 +573,25 @@ const WORKOUTS = (() => {
         kneeStrikes,
         slips,
         briskWalk,
+        chinTuck,
+        wallAngel,
+        doorStretch,
+        scapSqueeze,
     ]
 
 
-    const all = () => [cuevaA, cuevaB, movilidad, caidas, forjaFuerza, forjaCombate, carrera, agilidad, guardian]
+    const all = () => [cuevaA, cuevaB, movilidad, caidas, forjaFuerza, forjaCombate, carrera, agilidad, guardian, postura]
+
+    const postura = {
+        id: "postura", name: "Postura", focus: "Cabeza, hombros y espalda en su sitio",
+        place: "Casa", minPhase: 0, minutes: 5,
+        notes: "5 minutos al día corrigen la postura del móvil y te hacen parecer más alto y seguro.",
+        blocks: [
+            {exercise: chinTuck, sets: 2, reps: "10", seconds: null, rest: 10},
+            {exercise: wallAngel, sets: 2, reps: "8", seconds: null, rest: 15},
+            {exercise: scapSqueeze, sets: 2, reps: "12", seconds: null, rest: 10},
+            {exercise: doorStretch, sets: 1, reps: null, seconds: 40, rest: 0},
+        ]}
 
     const cuevaA = {
         id: "cueva-a", name: "Cueva A · Fuerza base", focus: "Fuerza general con tu peso",
@@ -675,7 +704,7 @@ const WORKOUTS = (() => {
 })();
 
 const MODULES = (() => {
-    const all = () => [ley, auxilios, fortaleza, reinicio, desescalada, defensa, intervencion, observacion, ciudad, mentalidad, caminos, ciber]
+    const all = () => [ley, auxilios, fortaleza, reinicio, glow, desescalada, defensa, intervencion, observacion, ciudad, mentalidad, caminos, ciber]
 
 
     const ley = {
@@ -1345,7 +1374,7 @@ const MODULES = (() => {
                 B("steps", [
                     "En el iPhone: **Ajustes › Tiempo de uso › Restricciones de contenido y privacidad** › actívalo › **Restricciones de contenido › Contenido web › Limitar sitios web para adultos**.",
                     "Que el código de Tiempo de uso lo ponga **otra persona** (tu pareja, alguien de confianza). Si lo sabes tú, lo quitarás en un mal momento.",
-                    "**El móvil duerme fuera del dormitorio.** Un despertador barato soluciona la excusa.",
+                    "**El móvil por la noche solo como despertador.** Ajustes › Tiempo de uso › Tiempo de inactividad (por ejemplo, de 23:00 a 7:00) con «Bloquear en tiempo de inactividad»: las alarmas y las llamadas siguen funcionando. Déjalo lejos de la cama.",
                     "Deja de seguir las cuentas que te llevan al contenido y limpia el historial y los favoritos.",
                     "Llena tus horas de riesgo: si es por la noche, ten preparado un libro, una ducha o estiramientos.",
                 ]),
@@ -1372,6 +1401,92 @@ const MODULES = (() => {
                 B("paragraph", "**Con tu pareja**: no estás obligado a contárselo, pero muchas personas sienten un gran alivio al hacerlo y ganan una aliada. Cuéntalo como lo que es: un hábito que quieres dejar porque te hace sentir mal. Algunas personas notan que, al dejarlo, mejoran el deseo y la conexión en pareja."),
                 B("paragraph", "**Cuándo pedir ayuda profesional**: si llevas tiempo intentándolo y no puedes, si te genera mucha angustia o problemas con tu pareja o tu trabajo. La OMS reconoce el **trastorno por comportamiento sexual compulsivo** y tiene tratamiento: un psicólogo o un sexólogo pueden ayudarte. Empieza por tu médico de cabecera."),
                 B("tip", "Pedir ayuda es exactamente lo que haría alguien fuerte. Batman tenía a Alfred."),
+            ]},
+        ]}
+    const glow = {
+        id: "glow", title: "Glow up con cabeza", icon: "sparkles", colorName: "orange",
+        intro: "Mejorar tu imagen de verdad: lo que se puede cambiar, cómo hacerlo sin gastar mucho y cómo compararte contigo mismo sin obsesionarte.",
+        lessons: [
+            {id: "gu-1", title: "Qué es un glow up de verdad", minutes: 5, blocks: [
+                B("paragraph", "Un glow up no es cambiar de cara: es sacar **la mejor versión de la cara y el cuerpo que ya tienes**. Y casi todo lo que más se nota depende de ti."),
+                B("bullets", [
+                    "**Lo que más cambia cómo te ven**: bajar grasa (sobre todo cintura y cara), ganar hombros y espalda, la postura, el pelo y la barba, la piel, la ropa de tu talla y cómo te mueves.",
+                    "**Lo que no cambia**: tus huesos y tu altura. No pierdas tiempo ni dinero en eso.",
+                    "**Los tiempos reales**: en 1 mes se nota la piel y el pelo; en 3 meses, el cuerpo y la postura; en 6–12 meses, el cambio completo.",
+                ]),
+                B("tip", "La foto mensual es tu juez, no el espejo de cada día. Los cambios diarios no se ven; los mensuales, sí."),
+            ]},
+            {id: "gu-2", title: "Piel: la rutina de 3 pasos", minutes: 5, blocks: [
+                B("steps", [
+                    "**Limpiar** mañana y noche con agua tibia y un limpiador suave (nada de jabón de manos ni agua muy caliente).",
+                    "**Hidratar** con una crema sencilla. Piel grasa: gel o crema ligera. Piel seca: crema más densa.",
+                    "**Protector solar SPF 30 o más** cada mañana, también en invierno y en Mallorca más aún. Es lo que más frena manchas y arrugas.",
+                ]),
+                B("bullets", [
+                    "No toques ni revientes los granos: dejan marca.",
+                    "Cambia la funda de la almohada cada semana y limpia la pantalla del móvil.",
+                    "Agua, sueño y menos ultraprocesados también se notan en la piel.",
+                ]),
+                B("warning", "Si tienes acné que no mejora en 2–3 meses, pide cita con tu médico de cabecera: te puede derivar al dermatólogo gratis. Hay tratamientos que funcionan."),
+            ]},
+            {id: "gu-3", title: "Pelo, barba y detalles", minutes: 5, blocks: [
+                B("bullets", [
+                    "**Corte**: pide al barbero un corte que favorezca tu cara y que sepas peinar tú. Repásalo cada 3–5 semanas.",
+                    "**Barba**: o bien definida (cuello y mejillas con líneas limpias) o afeitado limpio. La barba a medias es lo que peor queda.",
+                    "**Cejas**: solo quita los pelos sueltos del entrecejo. Nada de depilarlas finas.",
+                    "**Olor**: ducha diaria, desodorante y ropa limpia. Un perfume suave, poca cantidad.",
+                    "**Manos**: uñas cortas y limpias. Se ve más de lo que crees.",
+                ]),
+                B("tip", "Haz una foto al salir del barbero cuando te guste el corte y enséñasela la próxima vez."),
+            ]},
+            {id: "gu-4", title: "Postura y presencia", minutes: 5, blocks: [
+                B("paragraph", "La postura cambia tu imagen en un segundo y también cómo te sientes. Los estudios sobre lenguaje corporal muestran que la gente juzga confianza y competencia en los primeros segundos."),
+                B("steps", [
+                    "**Cabeza**: barbilla atrás, no adelantada hacia el móvil.",
+                    "**Hombros**: abajo y atrás, sin forzar.",
+                    "**Pecho**: abierto. **Pies**: al ancho de caderas, firmes.",
+                    "**Mirada**: al frente y a los ojos cuando hablas. **Voz**: despacio y desde el pecho.",
+                ]),
+                B("tip", "La sesión de Postura del plan diario (5 minutos) es la forma más rápida de corregirlo. En 4 semanas se nota en las fotos de perfil."),
+            ]},
+            {id: "gu-5", title: "Estilo sin gastar mucho", minutes: 6, blocks: [
+                B("paragraph", "La regla de oro: **la talla importa más que la marca**. Una camiseta barata que te queda bien gana a una cara que te queda grande."),
+                B("bullets", [
+                    "**Camisetas**: la costura del hombro en tu hombro y el largo hasta la mitad de la bragueta.",
+                    "**Pantalones**: rectos o ligeramente pitillo, sin arrugas acumuladas en el tobillo.",
+                    "**Colores**: negro, gris, blanco, azul marino y verde oliva combinan entre sí. Un estilo oscuro y sobrio te pega y es fácil.",
+                    "**Básicos**: 5 camisetas lisas, 2 sudaderas o jerséis, 2 pantalones, una chaqueta, unas zapatillas blancas limpias y unas oscuras.",
+                    "**Zapatillas limpias** siempre. Es de lo primero que se ve.",
+                ]),
+                B("tip", "Antes de comprar nada, prueba lo que ya tienes y quédate solo con lo que te queda bien. Dona el resto."),
+            ]},
+            {id: "gu-6", title: "Cuerpo: cintura y forma en V", minutes: 5, blocks: [
+                B("paragraph", "Las dos medidas que más cambian tu físico son la **cintura respecto a tu altura** y la **relación entre hombros y cintura** (forma en V)."),
+                B("bullets", [
+                    "**Cintura/altura**: por debajo de 0,5 es saludable. Se baja con el plan de entreno, las calorías de Nutrición y caminar.",
+                    "**Hombros/cintura**: cuanto más alto, más forma en V. Se sube ganando hombros y espalda (empuje y tirón) y bajando cintura.",
+                    "**Ritmo sano**: 0,5 kg de grasa a la semana como mucho, o 1–2 cm de cintura al mes.",
+                    "**Proteína** en cada comida y **sueño**: sin eso, el músculo no crece.",
+                ]),
+                B("warning", "Nada de esteroides, quemagrasas ni dietas extremas. Te pueden hacer mucho daño y el cambio no dura."),
+            ]},
+            {id: "gu-7", title: "Mitos del looksmaxxing", minutes: 4, blocks: [
+                B("paragraph", "En redes hay muchos consejos para «mejorar la cara». Casi todos son falsos o peligrosos:"),
+                B("bullets", [
+                    "**Golpearse la cara (bone smashing)**: no cambia los huesos, solo provoca lesiones.",
+                    "**Mewing para cambiar la mandíbula**: en adultos no hay pruebas de que cambie la forma del hueso. La buena postura de la lengua y el cuello sí ayuda a la postura.",
+                    "**Puntuaciones de belleza de apps y foros**: no son fiables y empeoran la autoestima. Compárate solo contigo.",
+                    "**Lo que sí funciona**: bajar grasa (la mandíbula se marca sola), dormir, la piel, el pelo y la postura.",
+                ]),
+            ]},
+            {id: "gu-8", title: "Compararte sin obsesionarte", minutes: 4, blocks: [
+                B("bullets", [
+                    "**Fotos una vez al mes**, nunca cada día. Los cambios diarios no se ven y solo generan ansiedad.",
+                    "**Mismas condiciones** siempre: luz, hora, ropa y distancia. Si no, comparas la luz, no tu cuerpo.",
+                    "**Celebra el proceso**: cumplir tu plan es un éxito aunque la foto de este mes no lo muestre todavía.",
+                    "**Deja de seguir** cuentas que te hacen sentir peor con tu cuerpo.",
+                ]),
+                B("warning", "Si tu aspecto te obsesiona, evitas salir por cómo te ves o pasas mucho tiempo mirándote, háblalo con tu médico o un psicólogo. Se llama trastorno dismórfico corporal y tiene tratamiento."),
             ]},
         ]}
 
@@ -2645,7 +2760,7 @@ const REBOOT = (() => {
     const barriers = [
         "Activa el bloqueo de sitios para adultos del iPhone: Ajustes › Tiempo de uso › Restricciones de contenido y privacidad › Restricciones de contenido › Contenido web › Limitar sitios web para adultos.",
         "Pon un código de Tiempo de uso que no sepas tú: que lo elija tu pareja o alguien de confianza.",
-        "El móvil duerme fuera del dormitorio. Usa un despertador normal.",
+        "Por la noche, el móvil solo como despertador: Ajustes › Tiempo de uso › Tiempo de inactividad con «Bloquear en tiempo de inactividad». Alarmas y llamadas siguen funcionando. Déjalo lejos de la cama.",
         "Deja de seguir cuentas y perfiles que te llevan al contenido.",
         "Nada de pantallas en la cama ni en el baño.",
         "Ten preparada una alternativa para tus horas de riesgo (la noche, el aburrimiento, después de discutir).",
@@ -2654,8 +2769,8 @@ const REBOOT = (() => {
     const checkin = {id: "reinicio", block: "noche", kind: "reinicio", title: "Check-in de reinicio",
                                    detail: "Antes de dormir, marca si hoy ha sido un día libre o si has recaído. Con sinceridad y sin castigarte.",
                                    minutes: 1, workout: null}
-    const phoneOut = {id: "movil-fuera", block: "noche", kind: "habito", title: "Móvil fuera del dormitorio",
-                                    detail: "Déjalo cargando en otra habitación. Es la barrera que más funciona por la noche.",
+    const phoneOut = {id: "movil-fuera", block: "noche", kind: "habito", title: "Móvil lejos de la cama",
+                                    detail: "Con el Tiempo de inactividad activado y cargando lejos de la cama: sigue sonando la alarma y entran las llamadas, pero no puedes navegar.",
                                     minutes: 1, workout: null}
 
     const daily = [checkin, phoneOut]
@@ -2890,6 +3005,20 @@ const PLAN = (() => {
         howTo: "Camina rápido moviendo los brazos, a un ritmo en el que te cueste un poco hablar. Por zonas iluminadas si es tarde.",
         easier: "Ritmo cómodo."}
 
+
+    const chinTuck = {id: "chin-tuck", name: "Barbilla atrás", icon: "person.crop.circle",
+        howTo: "De pie o sentado con la espalda recta, lleva la cabeza hacia atrás como si te hicieras papada, sin bajar la mirada. Aguanta 3 segundos y suelta. Corrige la cabeza adelantada del móvil.",
+        easier: "Hazlo apoyando la nuca en la pared."}
+    const wallAngel = {id: "wall-angel", name: "Ángeles en la pared", icon: "figure.arms.open",
+        howTo: "Espalda, glúteos y cabeza pegados a la pared. Brazos en forma de W con los codos y las muñecas tocando la pared; súbelos hasta formar una Y y baja despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const doorStretch = {id: "door-stretch", name: "Estiramiento de pecho en la puerta", icon: "door.left.hand.open",
+        howTo: "Antebrazos apoyados en el marco de una puerta, codos a la altura de los hombros. Da un paso adelante hasta notar el estiramiento en el pecho. Sin dolor.",
+        easier: "Con un solo brazo cada vez."}
+    const scapSqueeze = {id: "scap-squeeze", name: "Retracción escapular", icon: "figure.strengthtraining.traditional",
+        howTo: "Brazos doblados a los lados. Junta las escápulas hacia atrás y hacia abajo como si quisieras sujetar un lápiz entre ellas. Aguanta 2 segundos y suelta.",
+        easier: "Menos repeticiones y más lento."}
+
     const library = [
         jumpingJacks,
         squats,
@@ -2951,6 +3080,10 @@ const PLAN = (() => {
         kneeStrikes,
         slips,
         briskWalk,
+        chinTuck,
+        wallAngel,
+        doorStretch,
+        scapSqueeze,
     ]
 
     const intro = "Responde unas preguntas y la app te monta un programa de 12 semanas a tu medida: qué entrenar cada día, cuántas series y repeticiones, y cuándo subir de nivel. Como las apps de entreno personalizadas, pero orientado a lo que necesita un protector: fuerza, resistencia, combate y saber caer."
@@ -3272,6 +3405,20 @@ const EXERCISES = (() => {
         howTo: "Camina rápido moviendo los brazos, a un ritmo en el que te cueste un poco hablar. Por zonas iluminadas si es tarde.",
         easier: "Ritmo cómodo."}
 
+
+    const chinTuck = {id: "chin-tuck", name: "Barbilla atrás", icon: "person.crop.circle",
+        howTo: "De pie o sentado con la espalda recta, lleva la cabeza hacia atrás como si te hicieras papada, sin bajar la mirada. Aguanta 3 segundos y suelta. Corrige la cabeza adelantada del móvil.",
+        easier: "Hazlo apoyando la nuca en la pared."}
+    const wallAngel = {id: "wall-angel", name: "Ángeles en la pared", icon: "figure.arms.open",
+        howTo: "Espalda, glúteos y cabeza pegados a la pared. Brazos en forma de W con los codos y las muñecas tocando la pared; súbelos hasta formar una Y y baja despacio sin despegarlos.",
+        easier: "Sube solo hasta donde puedas sin despegar los brazos."}
+    const doorStretch = {id: "door-stretch", name: "Estiramiento de pecho en la puerta", icon: "door.left.hand.open",
+        howTo: "Antebrazos apoyados en el marco de una puerta, codos a la altura de los hombros. Da un paso adelante hasta notar el estiramiento en el pecho. Sin dolor.",
+        easier: "Con un solo brazo cada vez."}
+    const scapSqueeze = {id: "scap-squeeze", name: "Retracción escapular", icon: "figure.strengthtraining.traditional",
+        howTo: "Brazos doblados a los lados. Junta las escápulas hacia atrás y hacia abajo como si quisieras sujetar un lápiz entre ellas. Aguanta 2 segundos y suelta.",
+        easier: "Menos repeticiones y más lento."}
+
     const library = [
         jumpingJacks,
         squats,
@@ -3333,6 +3480,10 @@ const EXERCISES = (() => {
         kneeStrikes,
         slips,
         briskWalk,
+        chinTuck,
+        wallAngel,
+        doorStretch,
+        scapSqueeze,
     ]
 
   return library;
@@ -3418,6 +3569,22 @@ const MOTIONS = (() => {
         {id: "breath", seconds: 8.0, exercises: ["breath"], props: [], frames: [
             [50, 21, 50, 29, 50, 56, 52.4, 42.8, 54.7, 55.6, 51, 43, 51.9, 56, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
             [50, 21, 50, 29, 50, 56, 59, 39.7, 70.3, 46.2, 57.8, 40.6, 68.3, 48.3, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+        ]},
+        {id: "chin-tuck", seconds: 3.0, exercises: ["chin-tuck"], props: [], frames: [
+            [50, 21, 50, 29, 50, 56, 50, 43, 50, 56, 48.5, 42.9, 47.2, 55.9, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+            [45, 22, 50, 29, 50, 56, 50, 43, 50, 56, 48.5, 42.9, 47.2, 55.9, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+        ]},
+        {id: "wall-angel", seconds: 3.6, exercises: ["wall-angel"], props: [50, 8, 50, 92], frames: [
+            [50, 21, 50, 29, 50, 56, 63.8, 31.4, 68.2, 19.2, 36.2, 31.4, 31.8, 19.2, 51.3, 74, 52.5, 91.9, 48.7, 74, 47.5, 91.9],
+            [50, 21, 50, 29, 50, 56, 53.6, 15.5, 54.8, 2.5, 46.4, 15.5, 45.2, 2.5, 51.3, 74, 52.5, 91.9, 48.7, 74, 47.5, 91.9],
+        ]},
+        {id: "door-stretch", seconds: 4.0, exercises: ["door-stretch"], props: [38, 18, 38, 92], frames: [
+            [50, 21, 50, 29, 50, 56, 36.2, 31.5, 36.2, 44.5, 36.1, 30.5, 35.2, 43.5, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+            [53, 21, 53, 29, 53, 56, 39.2, 31.5, 39.2, 44.5, 39.1, 30.5, 38.2, 43.5, 53.6, 74, 54.3, 92, 51.7, 74, 50.5, 91.9],
+        ]},
+        {id: "scap-squeeze", seconds: 2.4, exercises: ["scap-squeeze"], props: [], frames: [
+            [50, 21, 50, 29, 50, 56, 52.4, 42.8, 65.4, 42.8, 51, 43, 63.9, 44.3, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
+            [50, 21, 50, 29, 50, 56, 44.1, 41.7, 56.6, 45.1, 42.8, 41, 54.9, 45.7, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
         ]},
         {id: "mobility", seconds: 2.4, exercises: ["mobility"], props: [], frames: [
             [50, 21, 50, 29, 50, 56, 50, 43, 50, 56, 50, 15, 50, 2, 50.6, 74, 51.3, 92, 48.7, 74, 47.5, 91.9],
@@ -3570,4 +3737,110 @@ const MOTIONS = (() => {
     ]
 
   return all();
+})();
+
+const GLOW = (() => {
+    const intro = "Tu glow up en serio: cada mes te haces las mismas fotos y medidas, y la app te compara contigo mismo. Te da una puntuación de lo que depende de ti (físico, hábitos, cuidado, imagen y mente), tu potencial a 90 días y qué es lo que más te va a subir la nota."
+
+    const honesty = "La puntuación no mide lo guapo que eres: eso no se puede medir con justicia y no depende de ti. Mide lo que sí puedes cambiar. Un 10 no es tener la cara de un modelo, es estar haciendo todo lo que está en tu mano."
+
+    const privacy = "Las fotos se guardan solo en este dispositivo. No se suben a ningún sitio y no van en la copia de seguridad. Solo si pides el análisis con IA se envían dos fotos a Groq, y la app te lo pregunta antes."
+
+    const healthy = "Compárate contigo, no con las redes. Si tu aspecto te obsesiona, revisas el espejo muchas veces al día o te sientes peor con cada foto, para y háblalo con un profesional: es más común de lo que crees y tiene tratamiento."
+
+    const interval = 28
+
+    const poses = [
+        {id: "frente", title: "De frente", icon: "figure.stand",
+                 howTo: "De pie, pies al ancho de caderas, brazos relajados a los lados. Sin meter tripa ni sacar pecho: tu postura normal."},
+        {id: "perfil", title: "De perfil", icon: "figure.walk",
+                 howTo: "De lado, mirando al frente, brazos relajados. Es la foto que mejor enseña la postura y la tripa."},
+        {id: "espalda", title: "De espaldas", icon: "figure.stand.line.dotted.figure.stand",
+                 howTo: "De espaldas a la cámara, brazos a los lados. Enseña hombros, espalda y postura."},
+        {id: "cara", title: "Cara", icon: "face.smiling",
+                 howTo: "De frente, a la altura de los ojos, cara relajada y luego una sonrisa natural. Sin filtros."},
+    ]
+
+    const photoTips = [
+        "Siempre en el **mismo sitio, a la misma hora y con la misma luz** (mejor luz de ventana, de frente).",
+        "**Ropa ajustada o bañador**, la misma cada mes. La ropa ancha esconde los cambios.",
+        "**Móvil a la altura del pecho** y a unos 2 metros, apoyado y con el temporizador. Nada de selfies desde arriba.",
+        "**Sin filtros, sin hinchar músculo y sin meter tripa.** Si haces trampa, solo te engañas a ti.",
+        "Por la mañana y en ayunas, igual que el peso.",
+    ]
+
+    const pillars = [
+        {id: "fisico", title: "Físico", icon: "figure.strengthtraining.traditional", weight: 30, gain: 0.45,
+                   detail: "Cintura respecto a tu altura, forma en V (hombros y cintura), tu test físico y la constancia en el entreno."},
+        {id: "habitos", title: "Hábitos", icon: "checklist", weight: 25, gain: 0.8,
+                   detail: "Cumplir tu plan diario, dormir a tu hora y, si lo usas, el reinicio."},
+        {id: "cuidado", title: "Cuidado", icon: "drop.fill", weight: 20, gain: 0.7,
+                   detail: "Piel, pelo y barba, dientes y sonrisa."},
+        {id: "imagen", title: "Imagen", icon: "tshirt.fill", weight: 15, gain: 0.65,
+                   detail: "Estilo y postura: cómo te queda la ropa y cómo te plantas."},
+        {id: "mente", title: "Mente", icon: "brain.head.profile", weight: 10, gain: 0.6,
+                   detail: "Entrenamiento mental, energía y cómo te sientes con tu imagen."},
+    ]
+
+    const questions = [
+        {id: "piel", pillar: "cuidado", text: "¿Cómo ves tu piel?", low: "Granos, rojeces o muy seca", high: "Limpia y cuidada"},
+        {id: "pelo", pillar: "cuidado", text: "Pelo, barba y cejas", low: "Sin cuidar", high: "Corte y barba definidos"},
+        {id: "sonrisa", pillar: "cuidado", text: "Dientes y sonrisa", low: "Me da vergüenza sonreír", high: "Sonrío sin pensarlo"},
+        {id: "estilo", pillar: "imagen", text: "Tu ropa", low: "Me queda mal o no me representa", high: "Me queda bien y me gusta"},
+        {id: "postura", pillar: "imagen", text: "Tu postura", low: "Hombros caídos y encorvado", high: "Recto y con el pecho abierto"},
+        {id: "energia", pillar: "mente", text: "Tu energía este mes", low: "Siempre cansado", high: "Con energía todo el día"},
+        {id: "confianza", pillar: "mente", text: "Cómo te sientes con tu imagen", low: "Mal, evito los espejos", high: "Bien, me gusto"},
+    ]
+
+    const levers = [
+        {id: "cintura", pillar: "fisico", title: "Baja cintura",
+                  detail: "Es lo que más cambia cómo te ves. Haz todas las sesiones del plan, sigue tus calorías de Nutrición y camina a diario. Ritmo sano: 1–2 cm de cintura al mes."},
+        {id: "forma", pillar: "fisico", title: "Ensancha hombros y espalda",
+                  detail: "La forma en V se construye con empuje y tirón. Rehaz el cuestionario del plan y marca «Pecho y brazos» y «Espalda» como zonas a reforzar."},
+        {id: "test", pillar: "fisico", title: "Mejora tu test físico",
+                  detail: "Haz el test cada 4 semanas. Flexiones, plancha y burpees suben solas si cumples el plan."},
+        {id: "constancia", pillar: "fisico", title: "No te saltes sesiones",
+                  detail: "La constancia vale más que la sesión perfecta. Si un día no puedes, pide al entrenador IA una versión de 15 minutos."},
+        {id: "dia", pillar: "habitos", title: "Cumple tu plan diario",
+                  detail: "Llega al 80 % del plan de Base cada día. Empieza por lo más fácil para coger inercia."},
+        {id: "sueno", pillar: "habitos", title: "Duerme 7–9 horas",
+                  detail: "Dormir poco hincha la cara, marca ojeras y da hambre. Misma hora todos los días y el móvil solo como despertador."},
+        {id: "reinicio", pillar: "habitos", title: "Sigue con el reinicio",
+                  detail: "Cada día libre suma energía y foco. Si recaes, márcalo y vuelve a empezar esa misma noche."},
+        {id: "piel", pillar: "cuidado", title: "Rutina de piel mañana y noche",
+                  detail: "Limpiador suave, hidratante y protector solar por la mañana. 3 minutos que se notan en un mes. Si tienes acné, tu médico de cabecera te puede derivar al dermatólogo."},
+        {id: "pelo", pillar: "cuidado", title: "Barbero y barba definida",
+                  detail: "Un buen corte cada 3–5 semanas y la barba con líneas limpias (o afeitado limpio) cambian la cara más que cualquier otra cosa en un día."},
+        {id: "sonrisa", pillar: "cuidado", title: "Dientes y sonrisa",
+                  detail: "Cepillado 2 veces al día, hilo dental por la noche y revisión en el dentista una vez al año."},
+        {id: "estilo", pillar: "imagen", title: "Ropa de tu talla",
+                  detail: "No hace falta ropa cara: básicos que te queden bien de hombros y largo, en negro, gris, blanco y azul marino. Lee la lección de estilo."},
+        {id: "postura", pillar: "imagen", title: "5 minutos de postura al día",
+                  detail: "La sesión de Postura del plan diario: barbilla atrás, hombros abajo y pecho abierto. Te hace parecer más alto y seguro."},
+        {id: "mente", pillar: "mente", title: "Entrenamiento mental a diario",
+                  detail: "La práctica de cada mañana. La seguridad se nota más que cualquier cambio físico."},
+        {id: "animo", pillar: "mente", title: "Energía y confianza",
+                  detail: "Sol por la mañana, entrenar y dormir bien suben la energía. Escribe en la Bitácora 3 cosas que te gustan de ti cada semana."},
+    ]
+
+
+    const skinMorning = {id: "glow-piel-am", block: "manana", kind: "glow", title: "Piel: limpiar, hidratar y protector solar",
+                                       detail: "Agua tibia y limpiador suave, una crema hidratante y protector solar SPF 30 o más, también en invierno.",
+                                       minutes: 3, workout: null}
+    const posture = {id: "glow-postura", block: "tarde", kind: "glow", title: "Postura: 5 minutos",
+                                   detail: "Barbilla atrás, ángeles en la pared y estiramiento de pecho. Se marca sola al hacer la sesión.",
+                                   minutes: 5, workout: "postura"}
+    const skinNight = {id: "glow-piel-pm", block: "noche", kind: "glow", title: "Piel de noche y dientes",
+                                     detail: "Limpiar la cara, hidratar, cepillarte los dientes y pasar el hilo dental.",
+                                     minutes: 4, workout: null}
+    const weeklyCare = {id: "glow-cuidado", block: "tarde", kind: "glow", title: "Cuidado semanal",
+                                      detail: "Uñas de manos y pies, repasar barba y cuello, cejas (solo los pelos sueltos del entrecejo) y lavar la toalla de la cara. Cada 3–5 semanas, barbero.",
+                                      minutes: 15, workout: null}
+    const review = {id: "glow-revision", block: "manana", kind: "glow", title: "Revisión mensual de glow up",
+                                  detail: "Fotos, medidas y unas preguntas rápidas. Toca hoy: la app te comparará con el mes pasado.",
+                                  minutes: 10, workout: null}
+
+    const daily = [skinMorning, posture, skinNight]
+
+  return { intro, honesty, privacy, healthy, interval, poses, photoTips, pillars, questions, levers, review, weeklyCare, daily };
 })();

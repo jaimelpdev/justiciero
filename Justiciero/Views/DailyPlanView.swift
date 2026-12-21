@@ -195,6 +195,14 @@ struct HabitRow: View {
             NavigationLink { RebootView() } label: { goLabel }
         case .test:
             Button { showingTest = true } label: { goLabel }
+        case .glow:
+            if item.id == Glow.review.id {
+                NavigationLink { GlowCheckinView() } label: { goLabel }
+            } else if item.id == Glow.posture.id {
+                NavigationLink { WorkoutDetailView(workout: Workout.postura) } label: { goLabel }
+            } else {
+                NavigationLink { GlowView() } label: { goLabel }
+            }
         default:
             EmptyView()
         }
@@ -232,7 +240,7 @@ struct WeekPlanView: View {
                     let isToday = Calendar.current.isDateInToday(day)
                     let isFuture = day > Date.now && !isToday
                     let progress = store.habitProgress(on: day)
-                    let specific = store.plan(for: day).filter { item in !(Habits.daily + Reboot.daily).contains(where: { $0.id == item.id }) }
+                    let specific = store.plan(for: day).filter { item in !(Habits.daily + Reboot.daily + Glow.daily).contains(where: { $0.id == item.id }) }
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text(Self.dayFormatter.string(from: day).capitalized).font(.headline)
@@ -281,6 +289,7 @@ struct WeekPlanView: View {
         case .ruta: "shield.checkered"
         case .mental: "heart.circle.fill"
         case .reinicio: "arrow.counterclockwise.circle.fill"
+        case .glow: "sparkles"
         case .voluntariado: "heart.fill"
         case .descanso: "bed.double.fill"
         default: "checkmark.circle"

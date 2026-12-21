@@ -224,6 +224,21 @@ def broad_jump(stage):
 
 motion("precision", 1.8, ["precision"], [broad_jump(0), broad_jump(1), broad_jump(2), stand(x=70)])
 motion("breath", 8.0, ["breath"], [stand(arms=(10, 10)), stand(arms=(40, 60))])
+
+# --- Postura ---
+
+
+def chin(back):
+    p = stand(arms=(0, 0))
+    p[H] = (p[H][0] - 5 * back, p[H][1] + 1 * back)
+    return p
+
+
+motion("chin-tuck", 3.0, ["chin-tuck"], [chin(0), chin(1)])
+motion("wall-angel", 3.6, ["wall-angel"], [front(arm=80, elbow=80), front(arm=165, elbow=10)], props=(50, 8, 50, 92))
+motion("door-stretch", 4.0, ["door-stretch"], [stand(arms=(-80, 0), farms=(-84, -4)), stand(x=53, arms=(-80, 0), farms=(-84, -4))],
+       props=(38, 18, 38, 92))
+motion("scap-squeeze", 2.4, ["scap-squeeze"], [stand(arms=(10, 90)), stand(arms=(-25, 75))])
 motion("mobility", 2.4, ["mobility"], [stand(arms=(a, a), farms=(a + 180, a + 180)) for a in (0, 90, 180, 270)])
 
 # --- Bisagra y estiramientos ---

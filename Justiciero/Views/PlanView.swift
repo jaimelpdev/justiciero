@@ -317,6 +317,7 @@ struct PlanView: View {
                     .buttonStyle(PrimaryButtonStyle(color: Theme.success))
                 }
 
+                LevelSuggestionBanner()
                 ProgressionCard(answers: answers, week: week)
                 HStack(spacing: 10) {
                     Button { store.adjustLevel(-1) } label: {

@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import UIKit
 
 /// Guarda la clave de Groq en el llavero del iPhone (nunca en el código ni en el progreso exportado).
 enum KeyStore {
@@ -176,6 +177,77 @@ enum GroqCoach {
         let title = String(((json["title"] as? String) ?? "Sesión adaptada").prefix(60))
         let notes = String(((json["notes"] as? String) ?? "").prefix(500))
         return AISession(title: title, notes: notes, blocks: blocks)
+    }
+
+    // MARK: Análisis de fotos del glow up
+
+    static let defaultVisionModel = "meta-llama/llama-4-scout-17b-16e-instruct"
+
+    static let photoPrompt = """
+    Eres un entrenador personal y asesor de imagen respetuoso. Te paso dos fotos de la misma persona: la A es la de antes y la B la de después. \
+    Describe solo los cambios visibles en postura, composición corporal (cintura, hombros, definición), piel, pelo y barba, y ropa. \
+    No puntúes el atractivo ni la belleza, no comentes rasgos que no se pueden cambiar (huesos, altura, rasgos de la cara, color de piel) y no des diagnósticos médicos. \
+    Si apenas se aprecian cambios o la luz y la pose son distintas, dilo con tacto y anima a seguir. \
+    Responde SOLO con JSON: {"resumen": "2 o 3 frases", "cambios": ["cambio visible"], "siguientes": ["3 consejos concretos para el próximo mes"]}. En español de España.
+    """
+
+    private static func dataURL(_ image: UIImage) -> String? {
+        GlowPhotos.resized(image, maxSide: 768).jpegData(compressionQuality: 0.7).map { "data:image/jpeg;base64," + $0.base64EncodedString() }
+    }
+
+    /// Compara dos fotos con un modelo con visión. Devuelve el informe y el modelo usado.
+    static func analyze(before: UIImage, after: UIImage, beforeDate: Date, afterDate: Date, pose: String,
+                        key: String, model: String) async throws -> (GlowAIReport, String) {
+        do {
+            return (try await analyzeCall(before: before, after: after, beforeDate: beforeDate, afterDate: afterDate, pose: pose, key: key, model: model), model)
+        } catch CoachError.http(let code, let body) where (code == 400 || code == 404) && body.contains("model") {
+            let fallback = try await pickVisionModel(key: key)
+            return (try await analyzeCall(before: before, after: after, beforeDate: beforeDate, afterDate: afterDate, pose: pose, key: key, model: fallback), fallback)
+        }
+    }
+
+    private static func analyzeCall(before: UIImage, after: UIImage, beforeDate: Date, afterDate: Date, pose: String,
+                                    key: String, model: String) async throws -> GlowAIReport {
+        guard let a = dataURL(before), let b = dataURL(after) else { throw CoachError.invalid("no se pudieron preparar las fotos") }
+        let dates = "Foto A: \(beforeDate.formatted(date: .long, time: .omitted)). Foto B: \(afterDate.formatted(date: .long, time: .omitted)). Pose: \(pose)."
+        let content: [[String: Any]] = [
+            ["type": "text", "text": photoPrompt + "\n" + dates],
+            ["type": "image_url", "image_url": ["url": a]],
+            ["type": "image_url", "image_url": ["url": b]],
+        ]
+        var req = URLRequest(url: URL(string: "\(base)/chat/completions")!)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 60
+        req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["model": model, "temperature": 0.4,
+                                                                   "messages": [["role": "user", "content": content]]])
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else { throw CoachError.http(status, String(data: data, encoding: .utf8) ?? "") }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let choices = json["choices"] as? [[String: Any]],
+              let message = choices.first?["message"] as? [String: Any],
+              let text = message["content"] as? String,
+              let start = text.firstIndex(of: "{"), let end = text.lastIndex(of: "}"),
+              let parsed = try JSONSerialization.jsonObject(with: Data(text[start...end].utf8)) as? [String: Any]
+        else { throw CoachError.invalid("formato desconocido") }
+        let list = { (key: String) in ((parsed[key] as? [Any]) ?? []).compactMap { $0 as? String }.prefix(6).map { String($0.prefix(240)) } }
+        return GlowAIReport(summary: String(((parsed["resumen"] as? String) ?? "").prefix(600)), changes: list("cambios"), next: list("siguientes"))
+    }
+
+    static func pickVisionModel(key: String) async throws -> String {
+        var req = URLRequest(url: URL(string: "\(base)/models")!)
+        req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else { throw CoachError.http(status, String(data: data, encoding: .utf8) ?? "") }
+        let ids = ((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["data"] as? [[String: Any]] ?? [])
+            .compactMap { $0["id"] as? String }
+        for preferred in ["llama-4-scout", "llama-4-maverick", "vision", "llama-4"] {
+            if let id = ids.first(where: { $0.lowercased().contains(preferred) }) { return id }
+        }
+        throw CoachError.invalid("tu cuenta de Groq no tiene modelos que vean imágenes")
     }
 
     static func workout(_ ai: AISession, day: Int, focus: String) -> Workout {
