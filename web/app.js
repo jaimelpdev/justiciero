@@ -100,6 +100,9 @@ function defaultState() {
     glowStart: null,
     glowCheckins: [],
     levelSuggestionSeen: null,
+    careProfile: null,
+    products: [],
+    routineReview: null,
   };
 }
 
@@ -1273,7 +1276,9 @@ function viewGlow() {
         ${section("Qué incluye", "✨")}
         <div class="card stack" style="gap:8px">${f("📸", "Fotos cada mes (frente, perfil, espalda y cara) y comparación lado a lado")}${f("📏", "Medidas: peso, cintura, hombros, pecho y brazo")}
           ${f("🎯", "Puntuación de 0 a 100 en 5 pilares y tu potencial a 90 días")}${f("📈", "Las 3 cosas que más te suben la nota, cada mes")}
-          ${f("💧", "Rutinas de piel, postura y cuidado en tu plan diario")}${f("🤖", "Análisis opcional de tus fotos con IA")}</div>
+          ${f("💧", "Rutinas de piel, postura y cuidado en tu plan diario")}${f("🤖", "Análisis opcional de tus fotos con IA")}
+          ${f("🧴", "Escáner de tus productos: si te convienen, cómo usarlos y qué cambiar")}</div>
+        ${productsCard()}
         ${callout("tip", GLOW.privacy)}
         <a class="btn" href="#/glow-revision">📸 Empezar mi glow up</a>
       </div>`,
@@ -1300,6 +1305,7 @@ function viewGlow() {
         ${glowMeasuresCard(checkins[0], last)}
         <a class="btn ghost" href="#/glow-comparar">🖼️ ${checkins.length >= 2 ? "Comparar fotos" : "Ver tus fotos"}</a>
         ${checkins.length < 2 ? `<p class="tiny muted">En tu próxima revisión podrás comparar las fotos lado a lado y pedir el análisis con IA.</p>` : ""}` : ""}
+      ${productsCard()}
       ${section("Tu plan de glow up", "📋")}
       <div class="card stack" style="gap:8px">${[...GLOW.daily, GLOW.weeklyCare].map((i) => `<div><p class="small" style="font-weight:700">${esc(i.title)}</p><p class="tiny muted">${esc(i.detail)}</p></div>`).join("")}
         <p class="tiny" style="color:var(--accent)">Están en tu plan diario de Base y cuentan para la puntuación.</p></div>
@@ -1506,6 +1512,181 @@ function announceWork(s) {
   const b = s.w.blocks[s.block];
   const amount = b.seconds ? (b.seconds >= 60 ? `${Math.round(b.seconds / 60)} minutos` : `${b.seconds} segundos`) : `${String(b.reps).replace("/lado", " por lado")} repeticiones`;
   sayWorkout(`${b.exercise.name}. Serie ${s.set + 1} de ${b.sets}. ${amount}.`);
+}
+
+/* ---------- Tus productos (copia de GlowProductsView / GroqCoach.swift) ---------- */
+
+const PRODUCT_EMOJI = { limpiador: "🫧", exfoliante: "✨", serum: "💧", contorno: "👁️", hidratante: "🧴", protector: "☀️", champu: "🚿",
+  acondicionador: "💆", gel: "🛁", peinado: "💨", barba: "🧔", desodorante: "🌬️", dientes: "🦷", otro: "📦" };
+const SLOT_EMOJI = { manana: "☀️", noche: "🌙", ducha: "🚿", semanal: "📅" };
+const productKind = (id) => GLOW.productKinds.find((k) => k.id === id) || GLOW.productKinds[GLOW.productKinds.length - 1];
+const careSummary = (p) => `Piel ${p.skin.toLowerCase()}${p.skinConcerns.length ? ` (${p.skinConcerns.join(", ").toLowerCase()})` : ""}. `
+  + `Pelo ${p.hair.toLowerCase()}${p.hairConcerns.length ? ` (${p.hairConcerns.join(", ").toLowerCase()})` : ""}.`;
+const careProfile = () => state.careProfile || { skin: "Normal", skinConcerns: [], hair: "Liso", hairConcerns: [] };
+const products = () => state.products || [];
+const routine = (slot) => products().filter((p) => productKind(p.kind).slots.includes(slot)).sort((a, b) => productKind(a.kind).order - productKind(b.kind).order);
+const missingEssentials = () => GLOW.essentials.filter((id) => !products().some((p) => p.kind === id)).map(productKind);
+const VERDICT = { bien: ["✓ Te va bien", "var(--success)"], ajustar: ["⚙ Ajusta el uso", "var(--accent)"], cambiar: ["↺ Cámbialo", "var(--danger)"] };
+const verdictPill = (v) => (v ? pill(VERDICT[v][0], VERDICT[v][1]) : "");
+let productUI = { loading: false, error: null };
+let productDraft = null;
+
+function productsCard() {
+  const n = products().length, change = products().filter((p) => p.verdict === "cambiar").length, miss = missingEssentials().length;
+  return link("#/productos", `<span style="font-size:1.6rem">🧴</span><div class="grow"><p class="title">Tus productos</p>
+    <p class="small muted">${n ? `${n} productos${change ? ` · ${change} para cambiar` : ""}${miss ? ` · te faltan ${miss}` : ""}` : "Escanea lo que usas en piel, pelo y barba y te digo qué te conviene."}</p></div>`);
+}
+
+function viewProducts() {
+  const review = state.routineReview, rl = (title, items, color) => (items && items.length
+    ? `<p class="tiny" style="font-weight:700;color:${color}">${title}</p><ul style="--c:${color}">${items.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>` : "");
+  return {
+    title: "Tus productos", back: "#/glow",
+    html: `<div class="stack">
+      <p class="muted">${esc(GLOW.productsIntro)}</p>
+      ${link("#/piel-pelo", `<span style="font-size:1.6rem">🪞</span><div class="grow"><p class="title">Tu piel y tu pelo</p>
+        <p class="small muted">${state.careProfile ? esc(careSummary(state.careProfile)) : "Dinos cómo son para que las recomendaciones sean para ti."}</p></div>`)}
+      <a class="btn" href="#/producto/nuevo">📷 Escanear un producto</a>
+      ${missingEssentials().length ? callout("warning", `**Te falta para una rutina completa:** ${missingEssentials().map((k) => k.title).join(", ").toLowerCase()}.`) : ""}
+      ${GLOW.slots.map((slot, i) => {
+        const items = routine(slot);
+        return items.length ? section(GLOW.slotTitles[i], SLOT_EMOJI[slot]) + items.map((p, n) => link(`#/producto/${p.id}`, `<strong style="color:var(--accent);width:18px">${n + 1}</strong>
+          ${p.photo ? `<img class="pthumb" data-photo="${esc(p.photo)}" alt="">` : `<span class="pthumb photo-empty" style="font-size:1.3rem">${PRODUCT_EMOJI[p.kind] || "📦"}</span>`}
+          <div class="grow"><p class="title">${esc(p.name || productKind(p.kind).title)}</p><p class="tiny muted">${esc(productKind(p.kind).title)}${p.brand ? ` · ${esc(p.brand)}` : ""}</p></div>
+          ${verdictPill(p.verdict)}`)).join("") : "";
+      }).join("")}
+      ${products().length ? `${section("Revisión de tu rutina", "🤖")}<div class="card stack" style="gap:8px">
+        ${review ? `<p class="small">${esc(review.summary)}</p>${rl("Cuidado con", review.conflicts, "var(--danger)")}${rl("Te falta", review.missing, "var(--accent)")}${rl("Lo que más te ayudaría", review.changes, "var(--success)")}`
+          : `<p class="small muted">La IA revisa todos tus productos juntos: si alguno choca con otro, qué te falta para tu piel y qué cambiar primero.</p>`}
+        ${groqKey() ? `<button class="btn ghost" data-act="routine-review" ${productUI.loading ? "disabled" : ""}>🤖 ${review ? "Volver a revisar" : "Revisar mi rutina"}</button>` : `<a class="btn ghost" href="#/ia">🔑 Configura tu clave de Groq</a>`}
+        ${productUI.loading ? `<p class="small center muted">Revisando tu rutina…</p>` : ""}${productUI.error ? `<p class="small" style="color:var(--danger)">${esc(productUI.error)}</p>` : ""}</div>` : ""}
+      ${callout("info", GLOW.productsWarning)}
+    </div>`,
+  };
+}
+
+function viewCareProfile() {
+  const p = careProfile();
+  const chips = (key, options) => `<div class="chips wrap">${options.map((o) => `<button class="chip ${p[key].includes(o) ? "on" : ""}" data-act="care-toggle" data-k="${key}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  const single = (key, options) => `<div class="chips wrap">${options.map((o) => `<button class="chip ${p[key] === o ? "on" : ""}" data-act="care-set" data-k="${key}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  return {
+    title: "Tu piel y tu pelo", back: "#/productos",
+    html: `<div class="stack">
+      ${section("Tipo de piel", "🧴")}${single("skin", GLOW.skinTypes)}
+      ${section("Qué te preocupa de la piel", "🔍")}${chips("skinConcerns", GLOW.skinConcerns)}
+      ${section("Tipo de pelo", "💇")}${single("hair", GLOW.hairTypes)}
+      ${section("Qué te preocupa del pelo y la barba", "🧔")}${chips("hairConcerns", GLOW.hairConcerns)}
+      <a class="btn" href="#/productos">✓ Listo</a>
+    </div>`,
+  };
+}
+
+function viewProduct(id) {
+  if (id === "nuevo") {
+    if (!productDraft || !productDraft.isNew) productDraft = { isNew: true, newPhoto: null, p: { id: String(Date.now()), date: Date.now(), kind: "otro", name: "", brand: "", photo: null, ingredients: [], verdict: null, reasons: [], howTo: "", change: "", warning: "" } };
+  } else if (!productDraft || productDraft.p.id !== id) {
+    const found = products().find((x) => x.id === id);
+    if (!found) return null;
+    productDraft = { isNew: false, newPhoto: null, p: JSON.parse(JSON.stringify(found)) };
+  }
+  const d = productDraft, p = d.p, kind = productKind(p.kind);
+  const list = (items, color) => `<ul style="--c:${color}">${items.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>`;
+  const moments = kind.slots.map((s) => GLOW.slotTitles[GLOW.slots.indexOf(s)]).join(" y ").toLowerCase();
+  return {
+    title: d.isNew ? "Nuevo producto" : p.name || kind.title, back: "#/productos", hideTabs: d.isNew,
+    html: `<div class="stack">
+      <div class="row top">${p.photo ? `<img class="pphoto" data-photo="${esc(p.photo)}" alt="">` : `<div class="pphoto photo-empty" style="font-size:2rem">📷</div>`}
+        <div class="grow stack" style="gap:8px"><p class="tiny muted">Foto de la etiqueta, mejor la de atrás con los ingredientes.</p>
+          <label class="btn ghost small" style="text-align:center;cursor:pointer">📷 ${p.photo ? "Cambiar foto" : "Hacer o elegir foto"}<input type="file" accept="image/*" data-product-photo hidden></label></div></div>
+      ${p.photo ? (groqKey() ? `<button class="btn" data-act="product-ai" ${productUI.loading ? "disabled" : ""}>🤖 ${p.verdict ? "Volver a analizar" : "Analizar con IA"}</button>`
+        : `<a class="btn ghost" href="#/ia">🔑 Configura tu clave de Groq para analizarlo</a>`) : ""}
+      ${productUI.loading ? `<p class="small center muted">Leyendo la etiqueta…</p>` : ""}${productUI.error ? `<p class="small" style="color:var(--danger)">${esc(productUI.error)}</p>` : ""}
+      ${p.verdict ? `<div class="card stack" style="gap:8px"><div>${verdictPill(p.verdict)}</div>
+        ${p.reasons.length ? list(p.reasons, "var(--accent)") : ""}${p.warning ? callout("warning", p.warning) : ""}
+        ${p.change ? `<p class="tiny" style="font-weight:700;color:var(--success)">${p.verdict === "bien" ? "Para sacarle más partido" : "Qué buscar en su lugar"}</p><p class="small">${esc(p.change)}</p>` : ""}
+        ${p.ingredients.length ? `<p class="tiny muted" style="font-weight:700">Ingredientes clave</p>${list(p.ingredients, "var(--muted)")}` : ""}</div>` : ""}
+      ${section("Producto", "📦")}
+      <div class="card stack" style="gap:8px"><input data-product="name" placeholder="Nombre" value="${esc(p.name)}"><input data-product="brand" placeholder="Marca" value="${esc(p.brand)}">
+        <select data-product-kind>${GLOW.productKinds.map((k) => `<option value="${k.id}" ${k.id === p.kind ? "selected" : ""}>${PRODUCT_EMOJI[k.id] || ""} ${esc(k.title)}</option>`).join("")}</select></div>
+      ${section("Cómo usarlo", "🔢")}
+      <div class="card"><p class="small">${esc(p.howTo || kind.howTo)}</p></div>
+      <p class="tiny muted">Momento: ${esc(moments)}</p>
+      <button class="btn" data-act="product-save">✓ Guardar</button>
+      ${d.isNew ? "" : `<button class="linkbtn small" style="color:var(--danger)" data-act="product-delete">Quitar de mis productos</button>`}
+      ${callout("info", GLOW.productsWarning)}
+    </div>`,
+  };
+}
+
+function productPrompt(profile) {
+  const kinds = GLOW.productKinds.map((k) => `${k.id} (${k.title})`).join(", ");
+  return "Eres un asesor de cuidado personal prudente. Lee la etiqueta de este producto (nombre, marca, tipo e ingredientes) y valora si le conviene a esta persona. "
+    + `Perfil: ${careSummary(profile)} `
+    + `Responde SOLO con JSON: {"nombre": "", "marca": "", "tipo": uno de [${kinds}], "ingredientes_clave": ["máximo 6, con lo que hacen"], `
+    + '"valoracion": "bien" o "ajustar" o "cambiar", "motivos": ["2 o 3 motivos concretos para su perfil"], '
+    + '"como_usar": "cuándo, cuánto y en qué orden de la rutina", '
+    + '"recomendacion": "si conviene cambiarlo, qué tipo de producto e ingredientes buscar en su lugar (sin inventar marcas); si está bien, cómo sacarle más partido", '
+    + '"aviso": "solo si hay algo a tener en cuenta (perfume o alcohol en piel sensible, aceites que obstruyen poros con acné, no usar con otro activo...), si no, vacío"}. '
+    + 'Si no se lee bien la etiqueta, dilo en "motivos" y valora con lo que veas. No diagnostiques enfermedades ni recomiendes medicamentos con receta: si hace falta, di que consulte al médico. En español de España.';
+}
+
+async function groqChatJSON(body, key) {
+  const data = await groqFetch("/chat/completions", key, body);
+  const text = data.choices[0].message.content;
+  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+}
+const strItems = (v, n = 6, max = 200) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, n).map((x) => x.slice(0, max)) : []);
+
+async function productAnalyze() {
+  const d = productDraft, key = groqKey();
+  if (!d || !d.p.photo || !key) return;
+  if (!confirm("Se enviará a Groq la foto de la etiqueta (reducida) y tu tipo de piel y pelo para analizarla. ¿Continuar?")) return;
+  productUI = { loading: true, error: null }; render();
+  try {
+    const url = await blobToDataURL(await compressImage(await photoGet(d.p.photo), 1024, 0.75));
+    const body = (model) => ({ model, temperature: 0.3, messages: [{ role: "user", content: [{ type: "text", text: productPrompt(careProfile()) }, { type: "image_url", image_url: { url } }] }] });
+    let model = (() => { try { return localStorage.getItem(GROQ_VISION) || GROQ_DEFAULT_VISION; } catch (e) { return GROQ_DEFAULT_VISION; } })();
+    let json;
+    try { json = await groqChatJSON(body(model), key); } catch (e) {
+      if (!((e.status === 400 || e.status === 404) && /model/.test(e.body || ""))) throw e;
+      model = await groqPickVisionModel(key);
+      try { localStorage.setItem(GROQ_VISION, model); } catch (_) { /* sin almacenamiento */ }
+      json = await groqChatJSON(body(model), key);
+    }
+    const p = d.p, s = (k, max) => (typeof json[k] === "string" ? json[k].slice(0, max) : "");
+    if (s("nombre", 80)) p.name = s("nombre", 80);
+    if (s("marca", 60)) p.brand = s("marca", 60);
+    if (GLOW.productKinds.some((k) => k.id === json.tipo)) p.kind = json.tipo;
+    p.ingredients = strItems(json.ingredientes_clave);
+    const v = String(json.valoracion || "").toLowerCase();
+    p.verdict = ["bien", "ajustar", "cambiar"].includes(v) ? v : "ajustar";
+    p.reasons = strItems(json.motivos);
+    p.howTo = s("como_usar", 400); p.change = s("recomendacion", 500); p.warning = s("aviso", 300);
+    productUI = { loading: false, error: null };
+  } catch (e) {
+    productUI = { loading: false, error: e instanceof SyntaxError ? "La respuesta de la IA no era válida. Prueba otra vez." : e.message };
+  }
+  render();
+}
+
+async function routineReviewAI() {
+  const key = groqKey();
+  if (!key) return;
+  productUI = { loading: true, error: null }; render();
+  try {
+    const list = products().map((p) => `- ${productKind(p.kind).title}: ${p.name || "sin nombre"}${p.brand ? ` (${p.brand})` : ""}${p.ingredients.length ? `. Ingredientes: ${p.ingredients.join(", ")}` : ""}`).join("\n");
+    const prompt = `Eres un asesor de cuidado personal prudente. Perfil: ${careSummary(careProfile())} Estos son los productos que usa:\n${list}\n`
+      + 'Revisa la rutina completa. Responde SOLO con JSON: {"resumen": "2 frases", "conflictos": ["productos o activos que no conviene usar juntos o a la vez"], '
+      + '"faltan": ["tipos de producto que le faltan para su perfil"], "cambios": ["3 cambios concretos que más mejorarían su piel, pelo o barba"]}. '
+      + "No recomiendes medicamentos con receta ni marcas inventadas. En español de España.";
+    const json = await groqChatJSON({ model: groqModel(), temperature: 0.4, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }, key);
+    const review = { date: Date.now(), summary: String(json.resumen || "").slice(0, 500), conflicts: strItems(json.conflictos, 6, 240), missing: strItems(json.faltan, 6, 240), changes: strItems(json.cambios, 6, 240) };
+    commit((s) => { s.routineReview = review; }, false);
+    productUI = { loading: false, error: null };
+  } catch (e) {
+    productUI = { loading: false, error: e instanceof SyntaxError ? "La respuesta de la IA no era válida. Prueba otra vez." : e.message };
+  }
+  render();
 }
 
 /* ---------- Ruta a la autoridad ---------- */
@@ -2938,6 +3119,9 @@ const ROUTES = [
   [/^#\/glow$/, viewGlow],
   [/^#\/glow-revision$/, viewGlowCheckin],
   [/^#\/glow-comparar$/, viewGlowCompare],
+  [/^#\/productos$/, viewProducts],
+  [/^#\/piel-pelo$/, viewCareProfile],
+  [/^#\/producto\/([\w-]+)$/, viewProduct],
   [/^#\/impulso$/, viewUrge],
   [/^#\/ruta\/([\w-]+)$/, viewRoute],
   [/^#\/perfil$/, viewProfile],
@@ -2951,7 +3135,7 @@ const ROUTES = [
 function tabFor(hash) {
   const map = { fase: "#/programa", entreno: "#/entreno", sesion: "#/entreno", test: "#/entreno", modulo: "#/academia", leccion: "#/academia",
     codigo: "#/academia", escenarios: "#/academia", escenario: "#/academia", kim: "#/academia",
-    sucesos: "#/mas", semana: "#/base", autoridad: "#/mas", ruta: "#/mas", mente: "#/mas", practica: "#/mas", reinicio: "#/mas", impulso: "#/mas", plan: "#/entreno", "plan-test": "#/entreno", nutricion: "#/entreno", mallorca: "#/mas", ia: "#/mas", glow: "#/mas", "glow-revision": "#/mas", "glow-comparar": "#/mas", "sos-mental": "#/base", dojo: "#/entreno", cinturon: "#/entreno", tecnicas: "#/entreno", tecnica: "#/entreno", clase: "#/entreno" };
+    sucesos: "#/mas", semana: "#/base", autoridad: "#/mas", ruta: "#/mas", mente: "#/mas", practica: "#/mas", reinicio: "#/mas", impulso: "#/mas", plan: "#/entreno", "plan-test": "#/entreno", nutricion: "#/entreno", mallorca: "#/mas", ia: "#/mas", glow: "#/mas", "glow-revision": "#/mas", "glow-comparar": "#/mas", productos: "#/mas", "piel-pelo": "#/mas", producto: "#/mas", "sos-mental": "#/base", dojo: "#/entreno", cinturon: "#/entreno", tecnicas: "#/entreno", tecnica: "#/entreno", clase: "#/entreno" };
   const key = hash.split("/")[1];
   return TABS.find(([h]) => h === hash)?.[0] || map[key] || "#/mas";
 }
@@ -2978,6 +3162,8 @@ function render() {
   if (hash !== lastHash && hash !== "#/glow-revision" && glowDraft) { glowDraft.newPhotos.forEach((n) => photoDel(n).catch(() => {})); glowDraft = null; }
   if (hash !== lastHash && hash !== "#/glow-comparar") glowCmp = { before: null, after: null, slider: false, loading: false, error: null };
   if (hash !== lastHash && !hash.startsWith("#/entreno/")) quickFeelFor = null;
+  if (hash !== lastHash) productUI = { loading: false, error: null };
+  if (hash !== lastHash && !hash.startsWith("#/producto/") && productDraft) { if (productDraft.newPhoto) photoDel(productDraft.newPhoto).catch(() => {}); productDraft = null; }
   if (hash !== lastHash && !hash.startsWith("#/clase")) { if (dojoClass) stopSpeech(); dojoClass = null; }
   if (hash !== lastHash && !hash.startsWith("#/escenario/")) scenarioPlay = null;
   if (hash !== lastHash && hash !== "#/kim") kim = { stage: "menu", hard: kim.hard };
@@ -3190,6 +3376,34 @@ const ACTIONS = {
   },
   "glow-view": (d) => { glowCmp.slider = d.v === "1"; render(); },
   "glow-ai": () => glowAnalyze(),
+  "care-set": (d) => commit((s) => { s.careProfile = { ...careProfile(), [d.k]: d.v }; s.routineReview = null; }),
+  "care-toggle": (d) => commit((s) => {
+    const p = { ...careProfile() };
+    p[d.k] = p[d.k].includes(d.v) ? p[d.k].filter((x) => x !== d.v) : [...p[d.k], d.v];
+    s.careProfile = p; s.routineReview = null;
+  }),
+  "product-ai": () => productAnalyze(),
+  "product-save": () => {
+    const d = productDraft;
+    commit((s) => {
+      s.products = s.products || [];
+      const i = s.products.findIndex((x) => x.id === d.p.id);
+      if (i >= 0) { const old = s.products[i].photo; if (old && old !== d.p.photo) photoDel(old).catch(() => {}); s.products[i] = d.p; } else s.products.push(d.p);
+      s.routineReview = null;
+    }, false);
+    productDraft = null;
+    toast("Producto guardado");
+    location.hash = "#/productos";
+  },
+  "product-delete": () => {
+    if (!confirm("¿Quitar este producto?")) return;
+    const p = productDraft.p;
+    if (p.photo) photoDel(p.photo).catch(() => {});
+    commit((s) => { s.products = s.products.filter((x) => x.id !== p.id); s.routineReview = null; }, false);
+    productDraft = null;
+    location.hash = "#/productos";
+  },
+  "routine-review": () => routineReviewAI(),
   "session-end": () => { session.running = false; session.stage = "finished"; render(); },
   "dojo-quick": (d) => {
     const b = BELTS[Number(d.id)];
@@ -3348,6 +3562,8 @@ document.addEventListener("input", (e) => {
     else { const v = parseFloat(String(e.target.value).replace(",", ".")); glowDraft[gk] = Number.isFinite(v) && v > 0 ? v : null; }
     return;
   }
+  const pk = e.target.dataset.product;
+  if (pk && productDraft) { productDraft.p[pk] = e.target.value.slice(0, 80); return; }
   if (e.target.dataset.glowSplit !== undefined) {
     document.querySelectorAll(".compare-slider").forEach((el) => el.style.setProperty("--split", `${e.target.value}%`));
     return;
@@ -3383,6 +3599,19 @@ document.addEventListener("change", (e) => {
     return;
   }
   if (t.dataset.glowPick) { glowCmp[t.dataset.glowPick] = t.value; render(); return; }
+  if (t.dataset.productKind !== undefined && productDraft) { productDraft.p.kind = t.value; render(); return; }
+  if (t.dataset.productPhoto !== undefined && t.files[0] && productDraft) {
+    const draft = productDraft;
+    compressImage(t.files[0]).then(async (blob) => {
+      const name = `product-${Date.now()}.jpg`;
+      await photoPut(name, blob);
+      if (draft.newPhoto) photoDel(draft.newPhoto).catch(() => {});
+      draft.newPhoto = name;
+      draft.p.photo = name;
+      if (productDraft === draft) render();
+    }).catch(() => toast("No se pudo guardar la foto"));
+    return;
+  }
   if (t.dataset.act === "journal-kind") {
     const k = JOURNAL_KINDS[t.value];
     const form = t.closest("form");

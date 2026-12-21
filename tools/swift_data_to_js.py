@@ -16,7 +16,7 @@ OUT = ROOT / "web" / "data.js"
 
 # Tipos con argumentos etiquetados -> objetos JS.
 OBJECT_TYPES = {"Phase", "Exercise", "Workout", "WorkoutBlock", "SkillModule", "Lesson",
-                "Scenario", "ScenarioOption", "CodeRule", "GearItem", "Technique", "Belt", "DojoRound", "HabitItem", "WeekTemplate", "AuthorityRoute", "RouteLink", "MentalPractice", "PlanMove", "Motion", "GlowPose", "GlowQuestion", "GlowPillar", "GlowLever"}
+                "Scenario", "ScenarioOption", "CodeRule", "GearItem", "Technique", "Belt", "DojoRound", "HabitItem", "WeekTemplate", "AuthorityRoute", "RouteLink", "MentalPractice", "PlanMove", "Motion", "GlowPose", "GlowQuestion", "GlowPillar", "GlowLever", "GlowProductKind"}
 
 
 def convert_literals(src: str) -> str:
@@ -167,7 +167,8 @@ def main():
         "const EXERCISES = (() => {" + exercises + "\n  return library;\n})();",
         f"const MOTIONS = {module(motions, 'enum MotionData')};",
         "const GLOW = (() => {" + convert_literals(extract_statics(body_of(glow, "enum Glow")))
-        + "\n  return { intro, honesty, privacy, healthy, interval, poses, photoTips, pillars, questions, levers, review, weeklyCare, daily };\n})();",
+        + "\n  return { intro, honesty, privacy, healthy, interval, poses, photoTips, pillars, questions, levers, review, weeklyCare, daily,"
+        + " productsIntro, productsWarning, skinTypes, skinConcerns, hairTypes, hairConcerns, slots, slotTitles, productKinds, essentials };\n})();",
     ]
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("\n\n".join(parts) + "\n")

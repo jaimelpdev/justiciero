@@ -574,6 +574,18 @@ struct GlowPillar: Identifiable, Hashable {
     let detail: String
 }
 
+/// Tipo de producto de cuidado personal y cuándo se usa en la rutina.
+struct GlowProductKind: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let icon: String
+    /// "manana", "noche", "ducha" o "semanal".
+    let slots: [String]
+    /// Orden dentro de la rutina (de menor a mayor).
+    let order: Int
+    let howTo: String
+}
+
 /// Palanca de mejora: qué hacer cuando un componente de la puntuación está bajo.
 struct GlowLever: Identifiable, Hashable {
     let id: String

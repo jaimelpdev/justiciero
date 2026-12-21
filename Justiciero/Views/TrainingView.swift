@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Charts
 
 struct TrainingView: View {
     @EnvironmentObject private var store: ProgressStore

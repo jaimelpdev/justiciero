@@ -47,8 +47,11 @@ struct GlowView: View {
                 feature("arrow.up.right.circle.fill", "Las 3 cosas que más te suben la nota, cada mes")
                 feature("drop.fill", "Rutinas de piel, postura y cuidado en tu plan diario")
                 feature("wand.and.stars", "Análisis opcional de tus fotos con IA")
+                feature("camera.viewfinder", "Escáner de tus productos: si te convienen, cómo usarlos y qué cambiar")
             }
             .card()
+            NavigationLink { GlowProductsView() } label: { ProductsCard() }
+                .buttonStyle(.plain)
             Callout(kind: .tip, text: Glow.privacy)
             Button {
                 checkingIn = true
@@ -137,6 +140,9 @@ struct GlowView: View {
                     .foregroundStyle(Theme.muted)
             }
         }
+
+        NavigationLink { GlowProductsView() } label: { ProductsCard() }
+            .buttonStyle(.plain)
 
         SectionHeader(title: "Tu plan de glow up", icon: "list.bullet.rectangle.fill")
         VStack(alignment: .leading, spacing: 10) {
@@ -722,6 +728,398 @@ struct GlowCard: View {
                      : "Fotos cada mes, puntuación, potencial y plan para mejorar tu imagen.")
                     .font(.caption)
                     .foregroundStyle(store.glowReviewDue() ? Theme.accent : Theme.muted)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").foregroundStyle(Theme.muted)
+        }
+        .foregroundStyle(.white)
+        .card()
+    }
+}
+
+// MARK: - Tus productos
+
+struct GlowProductsView: View {
+    @EnvironmentObject private var store: ProgressStore
+    @AppStorage("groq.model") private var model = GroqCoach.defaultModel
+    @State private var editingProfile = false
+    @State private var adding = false
+    @State private var loading = false
+    @State private var error: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(Glow.productsIntro).foregroundStyle(Theme.muted)
+
+                Button { editingProfile = true } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "person.crop.circle.badge.questionmark").font(.title2).foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Tu piel y tu pelo").font(.headline)
+                            Text(store.state.careProfile?.summary ?? "Dinos cómo son para que las recomendaciones sean para ti.")
+                                .font(.caption)
+                                .foregroundStyle(Theme.muted)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(Theme.muted)
+                    }
+                    .foregroundStyle(.white)
+                    .card()
+                }
+                .buttonStyle(.plain)
+
+                Button { adding = true } label: {
+                    Label("Escanear un producto", systemImage: "camera.viewfinder").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryButtonStyle())
+
+                if !store.missingEssentials.isEmpty {
+                    Callout(kind: .warning, text: "**Te falta para una rutina completa:** " + store.missingEssentials.map(\.title).joined(separator: ", ").lowercased() + ".")
+                }
+
+                ForEach(Glow.slots.indices, id: \.self) { i in
+                    let slot = Glow.slots[i]
+                    let title = Glow.slotTitles[i]
+                    let items = store.routine(slot)
+                    if !items.isEmpty {
+                        SectionHeader(title: title, icon: slot == "manana" ? "sun.max.fill" : slot == "noche" ? "moon.fill" : slot == "ducha" ? "shower.fill" : "calendar")
+                        ForEach(Array(items.enumerated()), id: \.offset) { index, product in
+                            NavigationLink {
+                                GlowProductEditView(product: product)
+                            } label: {
+                                ProductRow(product: product, step: index + 1)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                if !store.state.products.isEmpty {
+                    SectionHeader(title: "Revisión de tu rutina", icon: "wand.and.stars")
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let review = store.state.routineReview {
+                            Text(review.summary).font(.subheadline)
+                            reviewList("Cuidado con", review.conflicts, Theme.danger)
+                            reviewList("Te falta", review.missing, Theme.accent)
+                            reviewList("Lo que más te ayudaría", review.changes, Theme.success)
+                        } else {
+                            Text("La IA revisa todos tus productos juntos: si alguno choca con otro, qué te falta para tu piel y qué cambiar primero.")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.muted)
+                        }
+                        if KeyStore.get() == nil {
+                            NavigationLink { CoachSettingsView() } label: {
+                                Label("Configura tu clave de Groq", systemImage: "key.fill").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
+                        } else {
+                            Button { review() } label: {
+                                Label(store.state.routineReview == nil ? "Revisar mi rutina" : "Volver a revisar", systemImage: "wand.and.stars").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
+                            .disabled(loading)
+                        }
+                        if loading { ProgressView("Revisando tu rutina…").frame(maxWidth: .infinity) }
+                        if let error { Text(error).font(.caption).foregroundStyle(Theme.danger) }
+                    }
+                    .card()
+                }
+
+                Callout(kind: .info, text: Glow.productsWarning)
+            }
+            .padding()
+        }
+        .screenBackground()
+        .navigationTitle("Tus productos")
+        .sheet(isPresented: $editingProfile) { CareProfileForm() }
+        .fullScreenCover(isPresented: $adding) {
+            NavigationStack { GlowProductEditView(product: GlowProduct(), isNew: true) }
+        }
+    }
+
+    @ViewBuilder
+    private func reviewList(_ title: String, _ items: [String], _ color: Color) -> some View {
+        if !items.isEmpty {
+            Text(title).font(.caption.bold()).foregroundStyle(color)
+            LessonBlockView(block: .bullets(items), color: color)
+        }
+    }
+
+    private func review() {
+        guard let key = KeyStore.get() else { return }
+        let profile = store.state.careProfile ?? CareProfile()
+        loading = true
+        error = nil
+        Task {
+            do {
+                let result = try await GroqCoach.reviewRoutine(store.state.products, profile: profile, key: key, model: model)
+                await MainActor.run { store.state.routineReview = result; loading = false }
+            } catch {
+                await MainActor.run { self.error = error.localizedDescription; loading = false }
+            }
+        }
+    }
+}
+
+struct ProductRow: View {
+    let product: GlowProduct
+    let step: Int
+
+    var body: some View {
+        let kind = ProgressStore.kind(product.kind)
+        HStack(spacing: 12) {
+            Text("\(step)").font(.headline).foregroundStyle(Theme.accent).frame(width: 20)
+            if let name = product.photo, let image = GlowPhotos.load(name) {
+                Image(uiImage: image).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8))
+            } else {
+                Image(systemName: kind.icon).font(.title3).foregroundStyle(Theme.accent).frame(width: 44, height: 44)
+                    .background(Theme.cardHighlight, in: RoundedRectangle(cornerRadius: 8))
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(product.name.isEmpty ? kind.title : product.name).font(.headline).lineLimit(1)
+                Text(kind.title + (product.brand.isEmpty ? "" : " · \(product.brand)")).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            Spacer()
+            if let verdict = product.verdict { VerdictPill(verdict: verdict) }
+        }
+        .foregroundStyle(.white)
+        .card()
+    }
+}
+
+struct VerdictPill: View {
+    let verdict: String
+
+    var body: some View {
+        switch verdict {
+        case "bien": Pill(text: "Te va bien", icon: "checkmark", color: Theme.success)
+        case "cambiar": Pill(text: "Cámbialo", icon: "arrow.triangle.2.circlepath", color: Theme.danger)
+        default: Pill(text: "Ajusta el uso", icon: "slider.horizontal.3", color: Theme.accent)
+        }
+    }
+}
+
+struct CareProfileForm: View {
+    @EnvironmentObject private var store: ProgressStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var profile = CareProfile()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Tipo de piel") {
+                    Picker("Piel", selection: $profile.skin) { ForEach(Glow.skinTypes, id: \.self) { Text($0) } }
+                }
+                Section("Qué te preocupa de la piel") {
+                    ForEach(Glow.skinConcerns, id: \.self) { c in toggle(c, in: $profile.skinConcerns) }
+                }
+                Section("Tipo de pelo") {
+                    Picker("Pelo", selection: $profile.hair) { ForEach(Glow.hairTypes, id: \.self) { Text($0) } }
+                }
+                Section("Qué te preocupa del pelo y la barba") {
+                    ForEach(Glow.hairConcerns, id: \.self) { c in toggle(c, in: $profile.hairConcerns) }
+                }
+            }
+            .navigationTitle("Tu piel y tu pelo")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        store.state.careProfile = profile
+                        store.state.routineReview = nil
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear { profile = store.state.careProfile ?? CareProfile() }
+        }
+    }
+
+    private func toggle(_ value: String, in list: Binding<[String]>) -> some View {
+        Toggle(value, isOn: Binding(get: { list.wrappedValue.contains(value) }, set: { on in
+            if on { list.wrappedValue.append(value) } else { list.wrappedValue.removeAll { $0 == value } }
+        }))
+    }
+}
+
+struct GlowProductEditView: View {
+    @EnvironmentObject private var store: ProgressStore
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("groq.visionModel") private var visionModel = GroqCoach.defaultVisionModel
+    @State private var product: GlowProduct
+    @State private var newPhoto: String?
+    @State private var saved = false
+    @State private var item: PhotosPickerItem?
+    @State private var showingCamera = false
+    @State private var confirmAI = false
+    @State private var confirmDelete = false
+    @State private var loading = false
+    @State private var error: String?
+    let isNew: Bool
+
+    init(product: GlowProduct, isNew: Bool = false) {
+        _product = State(initialValue: product)
+        self.isNew = isNew
+    }
+
+    var body: some View {
+        let kind = ProgressStore.kind(product.kind)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    if let name = product.photo, let image = GlowPhotos.load(name) {
+                        Image(uiImage: image).resizable().scaledToFill().frame(width: 110, height: 140).clipShape(RoundedRectangle(cornerRadius: 12))
+                    } else {
+                        RoundedRectangle(cornerRadius: 12).fill(Theme.cardHighlight).frame(width: 110, height: 140)
+                            .overlay(Image(systemName: "camera.viewfinder").font(.largeTitle).foregroundStyle(Theme.muted))
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Foto de la etiqueta, mejor la de atrás con los ingredientes.").font(.caption).foregroundStyle(Theme.muted)
+                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                            Button { showingCamera = true } label: { Label("Cámara", systemImage: "camera.fill") }.buttonStyle(.bordered)
+                        }
+                        PhotosPicker(selection: $item, matching: .images) { Label("Galería", systemImage: "photo.on.rectangle") }
+                            .buttonStyle(.bordered)
+                    }
+                }
+
+                if product.photo != nil {
+                    if KeyStore.get() == nil {
+                        NavigationLink { CoachSettingsView() } label: {
+                            Label("Configura tu clave de Groq para analizarlo", systemImage: "key.fill").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
+                    } else {
+                        Button { confirmAI = true } label: {
+                            Label(product.verdict == nil ? "Analizar con IA" : "Volver a analizar", systemImage: "wand.and.stars").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(loading)
+                    }
+                    if loading { ProgressView("Leyendo la etiqueta…").frame(maxWidth: .infinity) }
+                    if let error { Text(error).font(.caption).foregroundStyle(Theme.danger) }
+                }
+
+                if let verdict = product.verdict {
+                    VStack(alignment: .leading, spacing: 8) {
+                        VerdictPill(verdict: verdict)
+                        if !product.reasons.isEmpty { LessonBlockView(block: .bullets(product.reasons), color: Theme.accent) }
+                        if !product.warning.isEmpty { Callout(kind: .warning, text: product.warning) }
+                        if !product.change.isEmpty {
+                            Text(verdict == "bien" ? "Para sacarle más partido" : "Qué buscar en su lugar").font(.caption.bold()).foregroundStyle(Theme.success)
+                            Text(product.change).font(.subheadline)
+                        }
+                        if !product.ingredients.isEmpty {
+                            Text("Ingredientes clave").font(.caption.bold()).foregroundStyle(Theme.muted)
+                            LessonBlockView(block: .bullets(product.ingredients), color: Theme.muted)
+                        }
+                    }
+                    .card()
+                }
+
+                SectionHeader(title: "Producto", icon: "shippingbox.fill")
+                VStack(spacing: 10) {
+                    TextField("Nombre", text: $product.name).textFieldStyle(.roundedBorder)
+                    TextField("Marca", text: $product.brand).textFieldStyle(.roundedBorder)
+                    Picker("Tipo", selection: $product.kind) {
+                        ForEach(Glow.productKinds) { Label($0.title, systemImage: $0.icon).tag($0.id) }
+                    }
+                }
+                .card()
+
+                SectionHeader(title: "Cómo usarlo", icon: "list.number")
+                Text(product.howTo.isEmpty ? kind.howTo : product.howTo).font(.subheadline).card()
+                Text("Momento: " + kind.slots.compactMap { slot in Glow.slots.firstIndex(of: slot).map { Glow.slotTitles[$0] } }.joined(separator: " y ").lowercased())
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+
+                Button {
+                    store.saveProduct(product)
+                    saved = true
+                    dismiss()
+                } label: {
+                    Label("Guardar", systemImage: "checkmark").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                if !isNew {
+                    Button("Quitar de mis productos", role: .destructive) { confirmDelete = true }.frame(maxWidth: .infinity)
+                }
+                Callout(kind: .info, text: Glow.productsWarning)
+            }
+            .padding()
+        }
+        .screenBackground()
+        .navigationTitle(isNew ? "Nuevo producto" : (product.name.isEmpty ? kind.title : product.name))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if isNew { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+        }
+        .onChange(of: item) { _, newItem in
+            guard let newItem else { return }
+            Task {
+                if let data = try? await newItem.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    await MainActor.run { setPhoto(image) }
+                }
+                await MainActor.run { item = nil }
+            }
+        }
+        .fullScreenCover(isPresented: $showingCamera) { CameraPicker { setPhoto($0) }.ignoresSafeArea() }
+        .confirmationDialog("¿Enviar la foto a Groq?", isPresented: $confirmAI, titleVisibility: .visible) {
+            Button("Enviar la foto del producto") { analyze() }
+        } message: {
+            Text("Se enviará la foto de la etiqueta (reducida) y tu tipo de piel y pelo para analizarla.")
+        }
+        .confirmationDialog("¿Quitar este producto?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Quitar", role: .destructive) {
+                store.deleteProduct(product)
+                saved = true
+                dismiss()
+            }
+        }
+        .onDisappear {
+            if !saved, let newPhoto { GlowPhotos.delete(newPhoto) }
+        }
+    }
+
+    private func setPhoto(_ image: UIImage) {
+        if let newPhoto { GlowPhotos.delete(newPhoto) }
+        guard let name = GlowPhotos.save(image) else { return }
+        newPhoto = name
+        product.photo = name
+    }
+
+    private func analyze() {
+        guard let key = KeyStore.get(), let name = product.photo, let image = GlowPhotos.load(name) else { return }
+        let profile = store.state.careProfile ?? CareProfile()
+        loading = true
+        error = nil
+        Task {
+            do {
+                let (result, used) = try await GroqCoach.analyzeProduct(image, base: product, profile: profile, key: key, model: visionModel)
+                await MainActor.run { product = result; visionModel = used; loading = false }
+            } catch {
+                await MainActor.run { self.error = error.localizedDescription; loading = false }
+            }
+        }
+    }
+}
+
+struct ProductsCard: View {
+    @EnvironmentObject private var store: ProgressStore
+
+    var body: some View {
+        let count = store.state.products.count
+        let toChange = store.state.products.filter { $0.verdict == "cambiar" }.count
+        HStack(spacing: 14) {
+            Image(systemName: "camera.viewfinder").font(.title2).foregroundStyle(Theme.accent).frame(width: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Tus productos").font(.headline)
+                Text(count == 0 ? "Escanea lo que usas en piel, pelo y barba y te digo qué te conviene."
+                     : "\(count) productos\(toChange > 0 ? " · \(toChange) para cambiar" : "")\(store.missingEssentials.isEmpty ? "" : " · te faltan \(store.missingEssentials.count)")")
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
             }
             Spacer()
             Image(systemName: "chevron.right").foregroundStyle(Theme.muted)

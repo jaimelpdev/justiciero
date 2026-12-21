@@ -102,6 +102,10 @@ struct AppState: Codable {
     var glowCheckins: [GlowCheckin] = []
     /// Último entreno con el que se mostró (o descartó) la sugerencia de cambiar de nivel.
     var levelSuggestionSeen: String?
+    /// Tipo de piel y pelo, productos que usas y la última revisión de tu rutina.
+    var careProfile: CareProfile?
+    var products: [GlowProduct] = []
+    var routineReview: RoutineReview?
 
     init() {}
 
@@ -132,6 +136,9 @@ struct AppState: Codable {
         glowStart = try c.decodeIfPresent(Date.self, forKey: .glowStart)
         glowCheckins = (try? c.decodeIfPresent([GlowCheckin].self, forKey: .glowCheckins)) ?? []
         levelSuggestionSeen = try c.decodeIfPresent(String.self, forKey: .levelSuggestionSeen)
+        careProfile = try? c.decodeIfPresent(CareProfile.self, forKey: .careProfile)
+        products = (try? c.decodeIfPresent([GlowProduct].self, forKey: .products)) ?? []
+        routineReview = try? c.decodeIfPresent(RoutineReview.self, forKey: .routineReview)
     }
 }
 
@@ -189,7 +196,7 @@ final class ProgressStore: ObservableObject {
         return f
     }()
 
-    private func markActive(_ date: Date = .now) {
+    func markActive(_ date: Date = .now) {
         state.activeDays.insert(Self.dayFormatter.string(from: date))
     }
 

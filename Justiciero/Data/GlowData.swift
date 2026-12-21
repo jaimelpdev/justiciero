@@ -106,4 +106,53 @@ enum Glow {
                                   minutes: 10, workout: nil)
 
     static let daily: [HabitItem] = [skinMorning, posture, skinNight]
+
+    // MARK: Tus productos
+
+    static let productsIntro = "Hazle una foto a la etiqueta de cada producto que usas (mejor la parte de atrás, donde vienen los ingredientes). La IA lo lee y te dice si te conviene para tu piel o tu pelo, cómo usarlo y qué cambiar. Con todos, la app monta tu rutina de mañana, de noche y de la ducha."
+
+    static let productsWarning = "Las recomendaciones son orientativas y no sustituyen a un dermatólogo. Antes de usar un producto nuevo con activos (ácidos, retinol, vitamina C), pruébalo 2 días en una zona pequeña del cuello. Si tienes acné fuerte, eccema o caída de pelo, pide cita con tu médico."
+
+    static let skinTypes = ["Normal", "Grasa", "Seca", "Mixta", "Sensible"]
+    static let skinConcerns = ["Acné o granos", "Puntos negros", "Brillos", "Piel seca o tirante", "Rojeces", "Manchas", "Ojeras"]
+    static let hairTypes = ["Liso", "Ondulado", "Rizado", "Rapado o muy corto"]
+    static let hairConcerns = ["Graso", "Seco o encrespado", "Caspa", "Caída o entradas", "Barba irregular o con picor"]
+
+    /// Momentos de la rutina, en orden, y su nombre.
+    static let slots = ["manana", "noche", "ducha", "semanal"]
+    static let slotTitles = ["Mañana", "Noche", "En la ducha", "1–2 veces por semana"]
+
+    static let productKinds: [GlowProductKind] = [
+        GlowProductKind(id: "limpiador", title: "Limpiador facial", icon: "drop.fill", slots: ["manana", "noche"], order: 1,
+                        howTo: "Con agua tibia, masajea 30 segundos y aclara. Seca dando toquecitos con una toalla limpia, sin frotar."),
+        GlowProductKind(id: "exfoliante", title: "Exfoliante o ácidos", icon: "sparkles", slots: ["semanal"], order: 2,
+                        howTo: "1 o 2 noches por semana, después de limpiar. No lo mezcles con retinol la misma noche y usa protector solar al día siguiente."),
+        GlowProductKind(id: "serum", title: "Sérum o tratamiento", icon: "eyedropper", slots: ["manana", "noche"], order: 3,
+                        howTo: "2 o 3 gotas con la cara seca, antes de la crema. Vitamina C por la mañana; retinol solo por la noche."),
+        GlowProductKind(id: "contorno", title: "Contorno de ojos", icon: "eye", slots: ["manana", "noche"], order: 4,
+                        howTo: "Una cantidad como un grano de arroz para los dos ojos, a toquecitos con el dedo anular."),
+        GlowProductKind(id: "hidratante", title: "Crema hidratante", icon: "circle.lefthalf.filled", slots: ["manana", "noche"], order: 5,
+                        howTo: "Una cantidad como un garbanzo para toda la cara y el cuello, con la piel aún un poco húmeda."),
+        GlowProductKind(id: "protector", title: "Protector solar", icon: "sun.max.fill", slots: ["manana"], order: 6,
+                        howTo: "El último paso de la mañana: dos dedos de producto para cara y cuello, todos los días. Repón cada 2 horas si estás al sol."),
+        GlowProductKind(id: "champu", title: "Champú", icon: "shower.fill", slots: ["ducha"], order: 10,
+                        howTo: "Solo en el cuero cabelludo, masajeando con las yemas (no las uñas). Si tienes el pelo graso, a diario o cada dos días; si no, 2–3 veces por semana."),
+        GlowProductKind(id: "acondicionador", title: "Acondicionador o mascarilla", icon: "scissors", slots: ["ducha"], order: 11,
+                        howTo: "De medios a puntas, nunca en la raíz. Déjalo 1–2 minutos y aclara con agua fresca."),
+        GlowProductKind(id: "gel", title: "Gel de ducha", icon: "bubbles.and.sparkles.fill", slots: ["ducha"], order: 12,
+                        howTo: "Poca cantidad en axilas, ingles y pies. Agua templada, no muy caliente, y ducha corta."),
+        GlowProductKind(id: "peinado", title: "Producto de peinado", icon: "wind", slots: ["manana"], order: 20,
+                        howTo: "Con el pelo seco o casi seco, una cantidad como un guisante: caliéntalo entre las manos y repártelo de atrás hacia delante."),
+        GlowProductKind(id: "barba", title: "Aceite o bálsamo de barba", icon: "mustache.fill", slots: ["manana"], order: 21,
+                        howTo: "3 o 4 gotas con la barba limpia y seca, masajeando hasta la piel. Peina después para darle forma."),
+        GlowProductKind(id: "desodorante", title: "Desodorante o perfume", icon: "aqi.medium", slots: ["manana"], order: 22,
+                        howTo: "Desodorante con la piel bien seca. Perfume: 1 o 2 pulverizaciones en cuello o muñecas, sin frotar."),
+        GlowProductKind(id: "dientes", title: "Pasta de dientes o enjuague", icon: "mouth.fill", slots: ["manana", "noche"], order: 30,
+                        howTo: "Pasta con flúor, 2 minutos, mañana y noche. Escupe pero no enjuagues con agua para que el flúor actúe. Hilo dental por la noche."),
+        GlowProductKind(id: "otro", title: "Otro", icon: "shippingbox.fill", slots: ["manana"], order: 40,
+                        howTo: "Sigue las instrucciones del envase y prueba primero en una zona pequeña."),
+    ]
+
+    /// Lo mínimo para una rutina completa.
+    static let essentials = ["limpiador", "hidratante", "protector", "champu", "dientes"]
 }

@@ -236,6 +236,92 @@ enum GroqCoach {
         return GlowAIReport(summary: String(((parsed["resumen"] as? String) ?? "").prefix(600)), changes: list("cambios"), next: list("siguientes"))
     }
 
+    // MARK: Productos
+
+    static func productPrompt(_ profile: CareProfile) -> String {
+        let kinds = Glow.productKinds.map { "\($0.id) (\($0.title))" }.joined(separator: ", ")
+        return """
+        Eres un asesor de cuidado personal prudente. Lee la etiqueta de este producto (nombre, marca, tipo e ingredientes) y valora si le conviene a esta persona. \
+        Perfil: \(profile.summary) \
+        Responde SOLO con JSON: {"nombre": "", "marca": "", "tipo": uno de [\(kinds)], "ingredientes_clave": ["máximo 6, con lo que hacen"], \
+        "valoracion": "bien" o "ajustar" o "cambiar", "motivos": ["2 o 3 motivos concretos para su perfil"], \
+        "como_usar": "cuándo, cuánto y en qué orden de la rutina", \
+        "recomendacion": "si conviene cambiarlo, qué tipo de producto e ingredientes buscar en su lugar (sin inventar marcas); si está bien, cómo sacarle más partido", \
+        "aviso": "solo si hay algo a tener en cuenta (perfume o alcohol en piel sensible, aceites que obstruyen poros con acné, no usar con otro activo...), si no, vacío"}. \
+        Si no se lee bien la etiqueta, dilo en "motivos" y valora con lo que veas. No diagnostiques enfermedades ni recomiendes medicamentos con receta: si hace falta, di que consulte al médico. En español de España.
+        """
+    }
+
+    /// Analiza la foto de un producto. Devuelve el producto rellenado y el modelo usado.
+    static func analyzeProduct(_ image: UIImage, base: GlowProduct, profile: CareProfile, key: String, model: String) async throws -> (GlowProduct, String) {
+        do {
+            return (try await productCall(image, base: base, profile: profile, key: key, model: model), model)
+        } catch CoachError.http(let code, let body) where (code == 400 || code == 404) && body.contains("model") {
+            let fallback = try await pickVisionModel(key: key)
+            return (try await productCall(image, base: base, profile: profile, key: key, model: fallback), fallback)
+        }
+    }
+
+    private static func productCall(_ image: UIImage, base: GlowProduct, profile: CareProfile, key: String, model: String) async throws -> GlowProduct {
+        guard let url = GlowPhotos.resized(image, maxSide: 1024).jpegData(compressionQuality: 0.75).map({ "data:image/jpeg;base64," + $0.base64EncodedString() })
+        else { throw CoachError.invalid("no se pudo preparar la foto") }
+        let content: [[String: Any]] = [["type": "text", "text": productPrompt(profile)], ["type": "image_url", "image_url": ["url": url]]]
+        let json = try await chatJSON(["model": model, "temperature": 0.3, "messages": [["role": "user", "content": content]]], key: key)
+        var p = base
+        let text = { (k: String, max: Int) in String(((json[k] as? String) ?? "").prefix(max)) }
+        let list = { (k: String) in ((json[k] as? [Any]) ?? []).compactMap { $0 as? String }.prefix(6).map { String($0.prefix(200)) } }
+        if !text("nombre", 80).isEmpty { p.name = text("nombre", 80) }
+        if !text("marca", 60).isEmpty { p.brand = text("marca", 60) }
+        if let kind = json["tipo"] as? String, Glow.productKinds.contains(where: { $0.id == kind }) { p.kind = kind }
+        p.ingredients = list("ingredientes_clave")
+        let verdict = (json["valoracion"] as? String)?.lowercased() ?? ""
+        p.verdict = ["bien", "ajustar", "cambiar"].contains(verdict) ? verdict : "ajustar"
+        p.reasons = list("motivos")
+        p.howTo = text("como_usar", 400)
+        p.change = text("recomendacion", 500)
+        p.warning = text("aviso", 300)
+        return p
+    }
+
+    /// Revisa la rutina completa (solo texto, sin fotos).
+    static func reviewRoutine(_ products: [GlowProduct], profile: CareProfile, key: String, model: String) async throws -> RoutineReview {
+        let list = products.map { "- \(ProgressStore.kind($0.kind).title): \($0.name.isEmpty ? "sin nombre" : $0.name)\($0.brand.isEmpty ? "" : " (\($0.brand))")\($0.ingredients.isEmpty ? "" : ". Ingredientes: \($0.ingredients.joined(separator: ", "))")" }
+            .joined(separator: "\n")
+        let prompt = """
+        Eres un asesor de cuidado personal prudente. Perfil: \(profile.summary) Estos son los productos que usa:
+        \(list)
+        Revisa la rutina completa. Responde SOLO con JSON: {"resumen": "2 frases", "conflictos": ["productos o activos que no conviene usar juntos o a la vez"], \
+        "faltan": ["tipos de producto que le faltan para su perfil"], "cambios": ["3 cambios concretos que más mejorarían su piel, pelo o barba"]}. \
+        No recomiendes medicamentos con receta ni marcas inventadas. En español de España.
+        """
+        let json = try await chatJSON(["model": model, "temperature": 0.4, "response_format": ["type": "json_object"],
+                                       "messages": [["role": "user", "content": prompt]]], key: key)
+        let items = { (k: String) in ((json[k] as? [Any]) ?? []).compactMap { $0 as? String }.prefix(6).map { String($0.prefix(240)) } }
+        return RoutineReview(summary: String(((json["resumen"] as? String) ?? "").prefix(500)),
+                             conflicts: items("conflictos"), missing: items("faltan"), changes: items("cambios"))
+    }
+
+    /// Llama al chat de Groq y devuelve el primer objeto JSON de la respuesta.
+    private static func chatJSON(_ body: [String: Any], key: String) async throws -> [String: Any] {
+        var req = URLRequest(url: URL(string: "\(base)/chat/completions")!)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 60
+        req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else { throw CoachError.http(status, String(data: data, encoding: .utf8) ?? "") }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let choices = json["choices"] as? [[String: Any]],
+              let message = choices.first?["message"] as? [String: Any],
+              let text = message["content"] as? String,
+              let start = text.firstIndex(of: "{"), let end = text.lastIndex(of: "}"),
+              let parsed = try JSONSerialization.jsonObject(with: Data(text[start...end].utf8)) as? [String: Any]
+        else { throw CoachError.invalid("formato desconocido") }
+        return parsed
+    }
+
     static func pickVisionModel(key: String) async throws -> String {
         var req = URLRequest(url: URL(string: "\(base)/models")!)
         req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")

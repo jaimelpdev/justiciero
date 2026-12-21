@@ -33,6 +33,44 @@ struct GlowAIReport: Codable {
     var next: [String]
 }
 
+/// Tu tipo de piel y de pelo, para que las recomendaciones de productos se ajusten a ti.
+struct CareProfile: Codable, Equatable {
+    var skin = "Normal"
+    var skinConcerns: [String] = []
+    var hair = "Liso"
+    var hairConcerns: [String] = []
+
+    var summary: String {
+        "Piel \(skin.lowercased())\(skinConcerns.isEmpty ? "" : " (\(skinConcerns.joined(separator: ", ").lowercased()))"). "
+            + "Pelo \(hair.lowercased())\(hairConcerns.isEmpty ? "" : " (\(hairConcerns.joined(separator: ", ").lowercased()))")."
+    }
+}
+
+/// Producto de cuidado que usas, con el análisis de la IA si lo pediste.
+struct GlowProduct: Codable, Identifiable {
+    var id = UUID()
+    var date = Date.now
+    var kind = "otro"
+    var name = ""
+    var brand = ""
+    var photo: String?
+    var ingredients: [String] = []
+    /// "bien", "ajustar" o "cambiar" (nil si no se ha analizado).
+    var verdict: String?
+    var reasons: [String] = []
+    var howTo = ""
+    var change = ""
+    var warning = ""
+}
+
+struct RoutineReview: Codable {
+    var date = Date.now
+    var summary: String
+    var conflicts: [String]
+    var missing: [String]
+    var changes: [String]
+}
+
 /// Puntuación de glow up: 0–100 por pilares de lo que depende de ti.
 /// La misma lógica está en web/app.js (busca «GlowEngine»).
 enum GlowEngine {
@@ -222,6 +260,38 @@ extension ProgressStore {
     func deleteCheckin(_ checkin: GlowCheckin) {
         checkin.photos.values.forEach(GlowPhotos.delete)
         state.glowCheckins.removeAll { $0.id == checkin.id }
+    }
+
+    // MARK: Productos
+
+    func saveProduct(_ product: GlowProduct) {
+        if let i = state.products.firstIndex(where: { $0.id == product.id }) {
+            if let old = state.products[i].photo, old != product.photo { GlowPhotos.delete(old) }
+            state.products[i] = product
+        } else {
+            state.products.append(product)
+        }
+        state.routineReview = nil
+    }
+
+    func deleteProduct(_ product: GlowProduct) {
+        if let photo = product.photo { GlowPhotos.delete(photo) }
+        state.products.removeAll { $0.id == product.id }
+        state.routineReview = nil
+    }
+
+    static func kind(_ id: String) -> GlowProductKind {
+        Glow.productKinds.first { $0.id == id } ?? Glow.productKinds[Glow.productKinds.count - 1]
+    }
+
+    /// Productos de un momento de la rutina, en el orden en que se aplican.
+    func routine(_ slot: String) -> [GlowProduct] {
+        state.products.filter { Self.kind($0.kind).slots.contains(slot) }.sorted { Self.kind($0.kind).order < Self.kind($1.kind).order }
+    }
+
+    /// Tipos básicos que todavía no tienes.
+    var missingEssentials: [GlowProductKind] {
+        Glow.essentials.filter { id in !state.products.contains { $0.kind == id } }.map(Self.kind)
     }
 
     func setAIReport(_ report: GlowAIReport, for id: UUID) {
