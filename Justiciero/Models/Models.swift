@@ -574,6 +574,16 @@ struct GlowPillar: Identifiable, Hashable {
     let detail: String
 }
 
+/// Programa de Oráculo: un tema trabajado en varias sesiones, cada una con su objetivo.
+struct OracleProgram: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let icon: String
+    let goal: String
+    let approach: String
+    let steps: [String]
+}
+
 /// Tipo de producto de cuidado personal y cuándo se usa en la rutina.
 struct GlowProductKind: Identifiable, Hashable {
     let id: String

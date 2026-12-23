@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 
 // MARK: - Oráculo
 
@@ -18,6 +19,9 @@ struct OracleView: View {
     @State private var showingNotes = false
     @State private var confirmClear = false
     @State private var savedNote: OracleNote?
+    @State private var showingPrograms = false
+    @State private var showingProgress = false
+    @State private var askingMoodAfter = false
 
     private var messages: [OracleMessage] { store.state.oracleMessages }
     private var hasKey: Bool { KeyStore.get() != nil }
@@ -41,8 +45,10 @@ struct OracleView: View {
                         Label(speak ? "No leer las respuestas" : "Leer las respuestas en voz alta", systemImage: speak ? "speaker.slash" : "speaker.wave.2")
                     }
                     Button { showingAbout = true } label: { Label("Lo que Oráculo sabe de ti", systemImage: "person.text.rectangle") }
+                    Button { showingPrograms = true } label: { Label("Elegir programa", systemImage: "list.number") }
+                    Button { showingProgress = true } label: { Label("Tu progreso y cuestionarios", systemImage: "chart.line.uptrend.xyaxis") }
                     Button { showingNotes = true } label: { Label("Notas de tus sesiones", systemImage: "note.text") }
-                    Button { closeSession() } label: { Label("Cerrar la sesión y resumirla", systemImage: "checkmark.circle") }
+                    Button { askingMoodAfter = true } label: { Label("Cerrar la sesión y resumirla", systemImage: "checkmark.circle") }
                         .disabled(messages.filter { $0.role == "user" }.count < 2)
                     Button(role: .destructive) { confirmClear = true } label: { Label("Borrar la conversación", systemImage: "trash") }
                 } label: { Image(systemName: "ellipsis.circle") }
@@ -51,6 +57,15 @@ struct OracleView: View {
         .sheet(isPresented: $showingAbout) { OracleAboutForm() }
         .sheet(isPresented: $showingNotes) { NavigationStack { OracleNotesView() } }
         .sheet(item: $savedNote) { note in NavigationStack { OracleNoteView(note: note) } }
+        .sheet(isPresented: $showingPrograms) { NavigationStack { OracleProgramsView() } }
+        .sheet(isPresented: $showingProgress) { NavigationStack { OracleProgressView() } }
+        .sheet(isPresented: $askingMoodAfter) {
+            MoodSheet(title: "¿Cómo estás ahora, de 0 a 10?", subtitle: "Así ves si las sesiones te ayudan.") { mood in
+                askingMoodAfter = false
+                closeSession(moodAfter: mood)
+            }
+            .presentationDetents([.medium])
+        }
         .confirmationDialog("¿Borrar la conversación?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Borrar", role: .destructive) { store.state.oracleMessages = [] }
         } message: {
@@ -90,7 +105,27 @@ struct OracleView: View {
                         .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
                     }
                     if crisis { crisisCard }
-                    if messages.isEmpty {
+                    programChip
+                    if messages.isEmpty && store.oracleTestsDue {
+                        Button { showingProgress = true } label: {
+                            Label("Toca tu cuestionario mensual (2 minutos)", systemImage: "list.clipboard").font(.subheadline.bold()).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
+                    }
+                    if messages.isEmpty && store.state.oracleSessionMood == nil && hasKey {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Antes de empezar: ¿cómo estás ahora, de 0 a 10?").font(.subheadline.bold())
+                            MoodPicker { store.state.oracleSessionMood = $0 }
+                        }
+                        .card()
+                    } else if messages.isEmpty {
+                        if let program = store.oracleProgram, store.state.oracleStep < program.steps.count {
+                            Button { send("Empecemos la sesión de hoy del programa.") } label: {
+                                Label("Empezar la sesión \(store.state.oracleStep + 1) de «\(program.title)»", systemImage: "play.fill").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(PrimaryButtonStyle(color: Color.purple))
+                            .disabled(!hasKey || thinking)
+                        }
                         Text("¿De qué quieres hablar? Puedes escribir, pulsar el micro o elegir un tema.")
                             .font(.subheadline)
                             .foregroundStyle(Theme.muted)
@@ -229,11 +264,10 @@ struct OracleView: View {
         store.state.oracleMessages.append(OracleMessage(role: "user", text: String(message.prefix(4000))))
         thinking = true
         let history = store.state.oracleMessages
-        let about = store.state.oracleAbout
-        let notes = store.state.oracleNotes
+        let context = store.oracleContext
         Task {
             do {
-                let (answer, used) = try await OracleCoach.reply(history, about: about, notes: notes, key: key, model: model)
+                let (answer, used) = try await OracleCoach.reply(history, context: context, key: key, model: model)
                 await MainActor.run {
                     store.state.oracleMessages.append(OracleMessage(role: "assistant", text: answer))
                     model = used
@@ -246,25 +280,270 @@ struct OracleView: View {
         }
     }
 
-    private func closeSession() {
+    private func closeSession(moodAfter: Int?) {
         guard let key = KeyStore.get() else { return }
         thinking = true
         error = nil
         let history = store.state.oracleMessages
+        let context = store.oracleContext
         Task {
             do {
-                let note = try await OracleCoach.summarize(history, key: key, model: model)
+                let summary = try await OracleCoach.summarize(history, context: context, key: key, model: model)
                 await MainActor.run {
-                    store.state.oracleNotes.append(note)
-                    store.state.oracleMessages = []
+                    store.closeOracleSession(summary, moodAfter: moodAfter)
                     crisis = false
                     thinking = false
-                    savedNote = note
+                    savedNote = summary.note
                 }
             } catch {
                 await MainActor.run { self.error = error.localizedDescription; thinking = false }
             }
         }
+    }
+
+    @ViewBuilder
+    private var programChip: some View {
+        if let program = store.oracleProgram {
+            Button { showingPrograms = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: program.icon).foregroundStyle(Color.purple)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(program.title).font(.subheadline.bold())
+                        Text(store.state.oracleStep < program.steps.count ? "Sesión \(store.state.oracleStep + 1) de \(program.steps.count)" : "Programa completado")
+                            .font(.caption)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    ProgressBar(value: Double(store.state.oracleStep) / Double(program.steps.count), color: Color.purple, height: 6).frame(width: 70)
+                }
+                .foregroundStyle(.white)
+                .card()
+            }
+            .buttonStyle(.plain)
+        } else if messages.isEmpty {
+            Button { showingPrograms = true } label: {
+                Label("Elegir un programa (ansiedad, trauma, porno, autoestima…)", systemImage: "list.number").font(.subheadline).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
+        }
+    }
+}
+
+/// Botones del 0 al 10.
+struct MoodPicker: View {
+    let onPick: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0...10, id: \.self) { value in
+                Button { onPick(value) } label: {
+                    Text("\(value)")
+                        .font(.caption.bold().monospacedDigit())
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background(Color.purple.opacity(0.15 + Double(value) * 0.06), in: RoundedRectangle(cornerRadius: 8))
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct MoodSheet: View {
+    let title: String
+    let subtitle: String
+    let onPick: (Int?) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title).font(.title3.bold())
+            Text(subtitle).foregroundStyle(Theme.muted)
+            MoodPicker { onPick($0) }
+            Button("Prefiero no decirlo") { onPick(nil) }.foregroundStyle(Theme.muted)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .screenBackground()
+    }
+}
+
+struct OracleProgramsView: View {
+    @EnvironmentObject private var store: ProgressStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Cada programa es un tema trabajado en varias sesiones, cada una con su objetivo, como en una terapia. Oráculo lo sigue y pasa a la siguiente sesión cuando habéis trabajado la actual.")
+                    .foregroundStyle(Theme.muted)
+                ForEach(Oracle.programs) { program in
+                    let current = store.state.oracleProgram == program.id
+                    Button {
+                        store.chooseOracleProgram(program.id)
+                        dismiss()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Label(program.title, systemImage: program.icon).font(.headline)
+                                Spacer()
+                                if current { Pill(text: "EN CURSO", icon: "play.fill", color: Color.purple) }
+                            }
+                            Text(program.goal).font(.subheadline).foregroundStyle(Theme.muted)
+                            Text("\(program.steps.count) sesiones · \(program.approach)").font(.caption).foregroundStyle(Theme.muted)
+                        }
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .card(current ? Theme.cardHighlight : Theme.card)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if store.state.oracleProgram != nil {
+                    Button("Hablar sin programa") { store.chooseOracleProgram(nil); dismiss() }
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(Theme.muted)
+                }
+                Text("Cambiar de programa empieza el nuevo desde la sesión 1. Tus notas y resúmenes se mantienen.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+            }
+            .padding()
+        }
+        .screenBackground()
+        .navigationTitle("Programas")
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() } } }
+    }
+}
+
+struct OracleProgressView: View {
+    @EnvironmentObject private var store: ProgressStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                SectionHeader(title: "Ánimo en tus sesiones", icon: "face.smiling")
+                if store.state.oracleMoods.isEmpty {
+                    Text("Aquí verás tu ánimo antes y después de cada sesión.").font(.subheadline).foregroundStyle(Theme.muted)
+                } else {
+                    Chart {
+                        ForEach(Array(store.state.oracleMoods.enumerated()), id: \.offset) { i, mood in
+                            LineMark(x: .value("Sesión", i + 1), y: .value("Ánimo", mood.before), series: .value("Momento", "Antes"))
+                                .foregroundStyle(Theme.muted)
+                            if let after = mood.after {
+                                LineMark(x: .value("Sesión", i + 1), y: .value("Ánimo", after), series: .value("Momento", "Después"))
+                                    .foregroundStyle(Color.purple)
+                            }
+                        }
+                    }
+                    .chartYScale(domain: 0...10)
+                    .frame(height: 160)
+                    .card()
+                    Text("Gris: al empezar. Morado: al terminar.").font(.caption).foregroundStyle(Theme.muted)
+                }
+
+                SectionHeader(title: "Cuestionarios", icon: "list.clipboard")
+                Text(Oracle.questionnaireIntro).font(.subheadline).foregroundStyle(Theme.muted)
+                HStack(spacing: 10) {
+                    NavigationLink { QuestionnaireView(kind: "phq9") } label: {
+                        Label("Ánimo (PHQ-9)", systemImage: "cloud.sun.fill").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryButtonStyle(color: Color.purple))
+                    NavigationLink { QuestionnaireView(kind: "gad7") } label: {
+                        Label("Ansiedad (GAD-7)", systemImage: "wind").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryButtonStyle(color: Color.purple))
+                }
+                ForEach(store.state.oracleTests.reversed()) { test in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(test.kind == "phq9" ? "Ánimo (PHQ-9)" : "Ansiedad (GAD-7)").font(.subheadline.bold())
+                            Text(test.date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(Theme.muted)
+                        }
+                        Spacer()
+                        Text("\(test.score) · \(test.band)").font(.subheadline.bold()).foregroundStyle(test.isHigh ? Theme.danger : Color.purple)
+                    }
+                    .card()
+                }
+            }
+            .padding()
+        }
+        .screenBackground()
+        .navigationTitle("Tu progreso")
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Cerrar") { dismiss() } } }
+    }
+}
+
+struct QuestionnaireView: View {
+    @EnvironmentObject private var store: ProgressStore
+    @Environment(\.openURL) private var openURL
+    let kind: String
+    @State private var answers: [Int?] = []
+    @State private var result: OracleTest?
+
+    private var items: [String] { kind == "phq9" ? Oracle.phq9 : Oracle.gad7 }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let result {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(result.score) puntos").font(.system(size: 40, weight: .bold, design: .rounded))
+                        Text("Nivel: \(result.band.lowercased())").font(.headline).foregroundStyle(result.isHigh ? Theme.danger : Color.purple)
+                        Text("Repítelo dentro de un mes para ver cómo cambia. Oráculo lo tendrá en cuenta en vuestras sesiones.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .card()
+                    if result.isHigh {
+                        Callout(kind: .danger, text: Oracle.questionnaireHigh)
+                        Button {
+                            if let url = URL(string: "tel://024") { openURL(url) }
+                        } label: {
+                            Label("Llamar al 024", systemImage: "phone.fill").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(PrimaryButtonStyle(color: Theme.danger))
+                    }
+                } else {
+                    Text(Oracle.scaleQuestion).font(.headline)
+                    ForEach(items.indices, id: \.self) { i in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("\(i + 1). \(items[i])").font(.subheadline)
+                            ForEach(Oracle.scale.indices, id: \.self) { v in
+                                Button {
+                                    answers[i] = v
+                                } label: {
+                                    HStack {
+                                        Image(systemName: answers[i] == v ? "largecircle.fill.circle" : "circle")
+                                        Text(Oracle.scale[v])
+                                        Spacer()
+                                    }
+                                    .font(.subheadline)
+                                    .foregroundStyle(answers[i] == v ? Color.purple : Theme.muted)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .card()
+                    }
+                    Button {
+                        let values = answers.map { $0 ?? 0 }
+                        let test = OracleTest(kind: kind, answers: values, score: values.reduce(0, +))
+                        store.state.oracleTests.append(test)
+                        result = test
+                    } label: {
+                        Label("Ver resultado", systemImage: "checkmark").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryButtonStyle(color: Color.purple))
+                    .disabled(answers.contains { $0 == nil })
+                    Text("Cuestionario orientativo, no es un diagnóstico.").font(.caption).foregroundStyle(Theme.muted)
+                }
+            }
+            .padding()
+        }
+        .screenBackground()
+        .navigationTitle(kind == "phq9" ? "Ánimo (PHQ-9)" : "Ansiedad (GAD-7)")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if answers.isEmpty { answers = Array(repeating: nil, count: items.count) } }
     }
 }
 
