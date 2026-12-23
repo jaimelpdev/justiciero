@@ -106,6 +106,10 @@ struct AppState: Codable {
     var careProfile: CareProfile?
     var products: [GlowProduct] = []
     var routineReview: RoutineReview?
+    /// Conversación con Oráculo, resúmenes de sesiones y lo que quieres que sepa de ti.
+    var oracleMessages: [OracleMessage] = []
+    var oracleNotes: [OracleNote] = []
+    var oracleAbout = ""
 
     init() {}
 
@@ -139,6 +143,9 @@ struct AppState: Codable {
         careProfile = try? c.decodeIfPresent(CareProfile.self, forKey: .careProfile)
         products = (try? c.decodeIfPresent([GlowProduct].self, forKey: .products)) ?? []
         routineReview = try? c.decodeIfPresent(RoutineReview.self, forKey: .routineReview)
+        oracleMessages = (try? c.decodeIfPresent([OracleMessage].self, forKey: .oracleMessages)) ?? []
+        oracleNotes = (try? c.decodeIfPresent([OracleNote].self, forKey: .oracleNotes)) ?? []
+        oracleAbout = (try? c.decodeIfPresent(String.self, forKey: .oracleAbout)) ?? ""
     }
 }
 
