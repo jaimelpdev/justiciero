@@ -364,6 +364,7 @@ function viewMental() {
       <p class="muted">${esc(MIND.intro)}</p>
       ${callout("info", MIND.professional)}
       <a class="btn" style="--c:var(--purple);color:#fff" href="#/sos-mental">💜 Momento difícil: calma guiada ahora</a>
+      <a class="btn ghost" href="#/oraculo">💬 Oráculo: hablar ahora (chat y voz)</a>
       <a class="btn ghost" href="#/reinicio">🔄 Reinicio: recuperar el control de un hábito</a>
       ${section("Práctica de hoy", "☀️")}
       ${practiceRow(today, true)}
@@ -1686,6 +1687,296 @@ async function routineReviewAI() {
   render();
 }
 
+/* ---------- Oráculo: apoyo emocional con IA (copia de OracleCoach.swift / OracleView.swift) ---------- */
+
+// La conversación es sensible: se guarda aparte del progreso y no sale en la copia de seguridad.
+const ORACLE_KEY = "justiciero.oraculo";
+const ORACLE_EMPTY = () => ({ messages: [], notes: [], about: "", accepted: false, program: null, step: 0, caseNotes: "", moods: [], tests: [], sessionMood: null });
+let oracle = (() => { try { return { ...ORACLE_EMPTY(), ...JSON.parse(localStorage.getItem(ORACLE_KEY) || "{}") }; } catch (e) { return ORACLE_EMPTY(); } })();
+const saveOracle = () => { try { localStorage.setItem(ORACLE_KEY, JSON.stringify(oracle)); } catch (e) { /* sin espacio o bloqueado */ } };
+let oracleUI = { thinking: false, error: null, crisis: false, recording: false, draft: "" };
+let oracleVoice = (() => { try { return localStorage.getItem("justiciero.oraculo.voice") !== "0"; } catch (e) { return true; } })();
+let oracleRecorder = null;
+
+const plainText = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const isCrisis = (t) => ORACLE.crisisPatterns.some((p) => plainText(t).includes(p));
+
+const oracleProgram = () => ORACLE.programs.find((p) => p.id === oracle.program) || null;
+const testBand = (t) => (t.kind === "phq9" ? ORACLE.phqBands[ORACLE.phqCuts.filter((c) => t.score >= c).length - 1] : ORACLE.gadBands[ORACLE.gadCuts.filter((c) => t.score >= c).length - 1]);
+const testHigh = (t) => (t.kind === "phq9" ? t.score >= 15 || t.answers[t.answers.length - 1] > 0 : t.score >= 15);
+const oracleTestsDue = () => { const last = Math.max(0, ...oracle.tests.map((t) => t.date)); return !last || Date.now() - last > 28 * 86400000; };
+
+/** Copia de OracleCoach.systemPrompt. */
+function oracleSystem() {
+  let system = [...ORACLE.system.split("\n"), ...ORACLE.sessionLines].join("\n");
+  if (oracle.about.trim()) system += `\nLo que la persona quiere que sepas de ella: ${oracle.about.trim().slice(0, 1500)}`;
+  if (oracle.caseNotes) system += `\nTus notas del caso: ${oracle.caseNotes.slice(0, 1500)}`;
+  const recent = oracle.notes.slice(-3);
+  if (recent.length) system += "\nResumen de sus sesiones anteriores (de la más antigua a la más reciente):\n"
+    + recent.map((n) => `- ${new Date(n.date).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}: ${n.summary} Tarea: ${n.task}`).join("\n");
+  const p = oracleProgram();
+  if (p) system += oracle.step < p.steps.length
+    ? `\nPrograma que estáis siguiendo: «${p.title}» (${p.approach}). Objetivo: ${p.goal} Hoy toca la sesión ${oracle.step + 1} de ${p.steps.length}: ${p.steps[oracle.step]} Si la persona trae algo urgente, atiéndelo primero.`
+    : `\nYa ha completado el programa «${p.title}»: ayúdale a mantener lo aprendido.`;
+  if (oracle.sessionMood != null) system += `\nÁnimo al empezar esta sesión: ${oracle.sessionMood} de 10.`;
+  const phq = oracle.tests.filter((t) => t.kind === "phq9").pop(), gad = oracle.tests.filter((t) => t.kind === "gad7").pop();
+  if (phq) system += `\nÚltimo PHQ-9 (ánimo): ${phq.score}/27, ${testBand(phq).toLowerCase()}.`;
+  if (gad) system += `\nÚltimo GAD-7 (ansiedad): ${gad.score}/21, ${testBand(gad).toLowerCase()}.`;
+  return system;
+}
+function oracleMessages() {
+  return [{ role: "system", content: oracleSystem() }, ...oracle.messages.slice(-30).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text.slice(0, 4000) }))];
+}
+
+function oracleSpeak(text) {
+  if (!oracleVoice || !("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "es-ES";
+  const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith("es"));
+  if (voice) u.voice = voice;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+async function oracleSend(raw) {
+  const text = String(raw || "").trim(), key = groqKey();
+  if (!text || !key || oracleUI.thinking) return;
+  if (isCrisis(text)) oracleUI.crisis = true;
+  oracle.messages.push({ id: String(Date.now()), date: Date.now(), role: "user", text: text.slice(0, 4000) });
+  saveOracle();
+  oracleUI.draft = ""; oracleUI.thinking = true; oracleUI.error = null;
+  render();
+  const call = async (model) => (await groqFetch("/chat/completions", key, { model, temperature: 0.7, max_tokens: 700, messages: oracleMessages() })).choices[0].message.content.trim();
+  try {
+    let answer;
+    try { answer = await call(groqModel()); } catch (e) {
+      if (!((e.status === 400 || e.status === 404) && /model/.test(e.body || ""))) throw e;
+      const model = await groqPickModel(key);
+      try { localStorage.setItem(GROQ_MODEL, model); } catch (_) { /* sin almacenamiento */ }
+      answer = await call(model);
+    }
+    oracle.messages.push({ id: String(Date.now()), date: Date.now(), role: "assistant", text: answer });
+    saveOracle();
+    oracleSpeak(answer);
+  } catch (e) {
+    oracleUI.error = e.message;
+  }
+  oracleUI.thinking = false;
+  render();
+}
+
+async function oracleSummarize(moodAfter) {
+  const key = groqKey();
+  if (!key || oracleUI.thinking) return;
+  oracleUI.thinking = true; oracleUI.error = null; render();
+  try {
+    const p = oracleProgram();
+    let input = `Notas del caso anteriores: ${oracle.caseNotes ? oracle.caseNotes.slice(0, 1500) : "ninguna"}\n`;
+    if (p && oracle.step < p.steps.length) input += `Objetivo de la sesión del programa «${p.title}»: ${p.steps[oracle.step]}\n`;
+    input += "Conversación:\n" + oracle.messages.slice(-40).map((m) => `${m.role === "user" ? "Persona" : "Oráculo"}: ${m.text.slice(0, 1500)}`).join("\n");
+    const json = await groqChatJSON({ model: groqModel(), temperature: 0.3, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: ORACLE.summaryPrompt }, { role: "user", content: input }] }, key);
+    const note = { id: String(Date.now()), date: Date.now(), summary: String(json.resumen || "").slice(0, 800), topics: strItems(json.temas), helped: strItems(json.ayuda), task: String(json.tarea || "").slice(0, 300) };
+    oracle.notes.push(note);
+    if (typeof json.notas_caso === "string") oracle.caseNotes = json.notas_caso.slice(0, 1500);
+    if (oracle.sessionMood != null) oracle.moods.push({ date: Date.now(), before: oracle.sessionMood, after: moodAfter });
+    if (json.objetivo_cumplido === true && p && oracle.step < p.steps.length) oracle.step++;
+    oracle.messages = [];
+    oracle.sessionMood = null;
+    saveOracle();
+    oracleUI = { thinking: false, error: null, crisis: false, recording: false, draft: "", askMood: false };
+    location.hash = `#/oraculo-nota/${note.id}`;
+  } catch (e) {
+    oracleUI.thinking = false;
+    oracleUI.error = e instanceof SyntaxError ? "La respuesta de la IA no era válida. Prueba otra vez." : e.message;
+  }
+  render();
+}
+
+async function oracleToggleMic() {
+  const key = groqKey();
+  if (!key) return;
+  if (oracleRecorder) { oracleRecorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = ["audio/webm", "audio/mp4", "audio/ogg"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const chunks = [], started = Date.now();
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      oracleRecorder = null; oracleUI.recording = false;
+      if (Date.now() - started < 700 || !chunks.length) { render(); return; }
+      oracleUI.thinking = true; render();
+      try {
+        const blob = new Blob(chunks, { type: rec.mimeType || type || "audio/webm" });
+        const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+        const form = new FormData();
+        form.append("model", "whisper-large-v3-turbo"); form.append("language", "es"); form.append("response_format", "json");
+        form.append("file", blob, `voz.${ext}`);
+        const res = await fetch(`${GROQ_BASE}/audio/transcriptions`, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form });
+        if (!res.ok) throw new Error(res.status === 401 ? "La clave de Groq no es válida." : `No se pudo pasar tu voz a texto (${res.status}).`);
+        const heard = String((await res.json()).text || "").trim();
+        oracleUI.thinking = false;
+        if (heard) oracleSend(heard); else { oracleUI.error = "No te he entendido. Prueba otra vez o escríbelo."; render(); }
+      } catch (e) {
+        oracleUI.thinking = false; oracleUI.error = e.message; render();
+      }
+    };
+    rec.start();
+    oracleRecorder = rec; oracleUI.recording = true; oracleUI.error = null;
+    render();
+  } catch (e) {
+    oracleUI.error = "No se pudo usar el micrófono. Revisa los permisos del navegador.";
+    render();
+  }
+}
+
+function viewOracle() {
+  if (!oracle.accepted) {
+    return {
+      title: "Oráculo", back: "#/mas",
+      html: `<div class="stack"><div style="font-size:3rem">💬</div><p class="muted">${esc(ORACLE.intro)}</p>
+        ${callout("warning", ORACLE.disclaimer)}${callout("info", ORACLE.privacy)}
+        <button class="btn" style="--c:var(--purple);color:#fff" data-act="oracle-accept">✓ Entendido, empezar</button></div>`,
+    };
+  }
+  const p = state.profile, last = oracle.notes[oracle.notes.length - 1], key = groqKey();
+  const call = (n, l) => `<a class="btn" style="--c:var(--danger);padding:10px 6px" href="${telLink(n)}">📞 ${esc(l)}</a>`;
+  return {
+    title: "Oráculo", back: "#/mas",
+    action: `<button class="linkbtn" data-act="oracle-voice" aria-label="Voz">${oracleVoice ? "🔊" : "🔇"}</button><a class="linkbtn" href="#/oraculo-notas">Notas</a>`,
+    html: `<div class="stack oracle">
+      ${!key ? `${callout("info", "Oráculo funciona con tu clave de Groq.")}<a class="btn ghost" href="#/ia">🔑 Configurar la clave</a>` : ""}
+      ${oracleUI.crisis ? `<div class="card stack" style="gap:8px;background:color-mix(in srgb, var(--danger) 18%, var(--card))">
+        <p class="title" style="color:var(--danger)">${esc(ORACLE.crisisTitle)}</p><p class="small">${esc(ORACLE.crisisText)}</p>
+        <div class="grid3">${call("024", "024")}${call("112", "112")}${p.contactPhone ? call(p.contactPhone, p.contactName || "Mi contacto") : ""}</div></div>` : ""}
+      ${oracleProgramChip()}
+      ${!oracle.messages.length && oracleTestsDue() ? `<a class="btn ghost" href="#/oraculo-progreso">📋 Toca tu cuestionario mensual (2 minutos)</a>` : ""}
+      ${!oracle.messages.length && oracle.sessionMood == null && key ? `<div class="card stack" style="gap:8px"><p class="small" style="font-weight:700">Antes de empezar: ¿cómo estás ahora, de 0 a 10?</p>${moodPicker("oracle-mood")}</div>`
+        : !oracle.messages.length ? `${(() => { const pr = oracleProgram(); return pr && oracle.step < pr.steps.length ? `<button class="btn" style="--c:var(--purple);color:#fff" data-act="oracle-program-start" ${oracleUI.thinking ? "disabled" : ""}>▶ Empezar la sesión ${oracle.step + 1} de «${esc(pr.title)}»</button>` : ""; })()}
+        <p class="small muted">¿De qué quieres hablar? Puedes escribir, pulsar el micro o elegir un tema.</p>
+        ${last && last.task ? callout("tip", `**Tu tarea de la última sesión:** ${last.task}`) : ""}
+        <div class="grid2">${ORACLE.topics.map((t, i) => `<button class="card small" style="text-align:left;border:0;color:var(--text)" data-act="oracle-topic" data-i="${i}" ${!key || oracleUI.thinking ? "disabled" : ""}>${esc(t)}</button>`).join("")}</div>` : ""}
+      ${oracleUI.askMood ? `<div class="card stack" style="gap:8px"><p class="small" style="font-weight:700">Para cerrar: ¿cómo estás ahora, de 0 a 10?</p>${moodPicker("oracle-mood-after")}
+        <button class="linkbtn small muted" data-act="oracle-mood-after" data-v="">Prefiero no decirlo</button></div>` : ""}
+      ${oracle.messages.map((m) => `<div class="bubble ${m.role === "user" ? "me" : ""}">${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("")}
+      ${oracleUI.thinking ? `<p class="small muted">Oráculo está pensando…</p>` : ""}
+      ${oracleUI.error ? `<p class="small" style="color:var(--danger)">${esc(oracleUI.error)}</p>` : ""}
+      ${key ? `<div class="row oracle-input"><button class="mic ${oracleUI.recording ? "on" : ""}" data-act="oracle-mic" aria-label="Hablar" ${oracleUI.thinking ? "disabled" : ""}>${oracleUI.recording ? "⏹" : "🎙️"}</button>
+        ${oracleUI.recording ? `<p class="small muted grow">Te escucho… pulsa para terminar</p>`
+          : `<textarea id="oracle-text" rows="1" placeholder="Escribe lo que quieras…">${esc(oracleUI.draft)}</textarea><button class="btn" style="width:auto;padding:10px 14px;--c:var(--purple);color:#fff" data-act="oracle-send" ${oracleUI.thinking ? "disabled" : ""}>↑</button>`}</div>` : ""}
+      ${oracle.messages.filter((m) => m.role === "user").length >= 2 && !oracleUI.askMood ? `<button class="btn ghost" data-act="oracle-close" ${oracleUI.thinking ? "disabled" : ""}>✓ Cerrar la sesión y resumirla</button>` : ""}
+      <div class="row"><a class="linkbtn small" href="#/oraculo-programas">Programas</a><a class="linkbtn small" href="#/oraculo-progreso">Progreso</a><a class="linkbtn small grow" href="#/oraculo-sobre-ti">Sobre ti</a>${oracle.messages.length ? `<button class="linkbtn small" style="color:var(--danger)" data-act="oracle-clear">Borrar conversación</button>` : ""}</div>
+      <p class="tiny muted center">Oráculo es una IA y no sustituye a un psicólogo. En una emergencia, 024 o 112.</p>
+    </div>`,
+  };
+}
+
+const moodPicker = (act) => `<div class="mood">${[...Array(11)].map((_, v) => `<button data-act="${act}" data-v="${v}" style="--a:${0.15 + v * 0.06}">${v}</button>`).join("")}</div>`;
+
+function oracleProgramChip() {
+  const p = oracleProgram();
+  if (p) return link("#/oraculo-programas", `<span style="font-size:1.4rem">🧭</span><div class="grow"><p class="title">${esc(p.title)}</p>
+    <p class="tiny muted">${oracle.step < p.steps.length ? `Sesión ${oracle.step + 1} de ${p.steps.length}` : "Programa completado"}</p>${bar(oracle.step / p.steps.length, "var(--purple)", true)}</div>`);
+  return oracle.messages.length ? "" : `<a class="btn ghost" href="#/oraculo-programas">🧭 Elegir un programa (ansiedad, trauma, porno, autoestima…)</a>`;
+}
+
+function viewOraclePrograms() {
+  return {
+    title: "Programas", back: "#/oraculo",
+    html: `<div class="stack"><p class="muted">Cada programa es un tema trabajado en varias sesiones, cada una con su objetivo, como en una terapia. Oráculo lo sigue y pasa a la siguiente sesión cuando habéis trabajado la actual.</p>
+      ${ORACLE.programs.map((p) => `<button class="card stack ${oracle.program === p.id ? "hi" : ""}" style="gap:6px;text-align:left;border:0;color:var(--text);width:100%" data-act="oracle-program" data-id="${p.id}">
+        <div class="row"><p class="title grow">${esc(p.title)}</p>${oracle.program === p.id ? pill("EN CURSO", "var(--purple)") : ""}</div>
+        <p class="small muted">${esc(p.goal)}</p><p class="tiny muted">${p.steps.length} sesiones · ${esc(p.approach)}</p></button>`).join("")}
+      ${oracle.program ? `<button class="linkbtn small muted" data-act="oracle-program" data-id="">Hablar sin programa</button>` : ""}
+      <p class="tiny muted">Cambiar de programa empieza el nuevo desde la sesión 1. Tus notas y resúmenes se mantienen.</p></div>`,
+  };
+}
+
+let questionnaire = null;
+function viewOracleProgress() {
+  const moods = oracle.moods;
+  const testRow = (t) => `<div class="card row"><div class="grow"><p class="small" style="font-weight:700">${t.kind === "phq9" ? "Ánimo (PHQ-9)" : "Ansiedad (GAD-7)"}</p>
+    <p class="tiny muted">${new Date(t.date).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</p></div>
+    <strong class="small" style="color:${testHigh(t) ? "var(--danger)" : "var(--purple)"}">${t.score} · ${testBand(t)}</strong></div>`;
+  return {
+    title: "Tu progreso", back: "#/oraculo",
+    html: `<div class="stack">
+      ${section("Ánimo en tus sesiones", "🙂")}
+      ${moods.length ? `<div class="card">${chartSVG(moods.map((m) => ({ date: m.date, value: m.after ?? m.before })), true)}</div>
+        <p class="tiny muted">Ánimo al terminar cada sesión (o al empezar, si no lo dijiste al final). Media al empezar: ${fmt1(moods.reduce((a, m) => a + m.before, 0) / moods.length)}${moods.some((m) => m.after != null) ? ` · al terminar: ${fmt1(moods.filter((m) => m.after != null).reduce((a, m) => a + m.after, 0) / moods.filter((m) => m.after != null).length)}` : ""}</p>`
+        : `<p class="small muted">Aquí verás tu ánimo antes y después de cada sesión.</p>`}
+      ${section("Cuestionarios", "📋")}
+      <p class="small muted">${esc(ORACLE.questionnaireIntro)}</p>
+      <div class="grid2"><a class="btn" style="--c:var(--purple);color:#fff" href="#/oraculo-test/phq9">Ánimo (PHQ-9)</a><a class="btn" style="--c:var(--purple);color:#fff" href="#/oraculo-test/gad7">Ansiedad (GAD-7)</a></div>
+      ${[...oracle.tests].reverse().map(testRow).join("")}
+    </div>`,
+  };
+}
+
+function viewOracleTest(kind) {
+  if (kind !== "phq9" && kind !== "gad7") return null;
+  const items = kind === "phq9" ? ORACLE.phq9 : ORACLE.gad7;
+  if (!questionnaire || questionnaire.kind !== kind) questionnaire = { kind, answers: items.map(() => null), result: null };
+  const q = questionnaire, title = kind === "phq9" ? "Ánimo (PHQ-9)" : "Ansiedad (GAD-7)";
+  if (q.result) {
+    const t = q.result;
+    return {
+      title, back: "#/oraculo-progreso",
+      html: `<div class="stack"><div class="card stack" style="gap:6px"><strong style="font-size:2.4rem">${t.score} puntos</strong>
+        <p class="title" style="color:${testHigh(t) ? "var(--danger)" : "var(--purple)"}">Nivel: ${testBand(t).toLowerCase()}</p>
+        <p class="small muted">Repítelo dentro de un mes para ver cómo cambia. Oráculo lo tendrá en cuenta en vuestras sesiones.</p></div>
+        ${testHigh(t) ? `${callout("danger", ORACLE.questionnaireHigh)}<a class="btn" style="--c:var(--danger)" href="${telLink("024")}">📞 Llamar al 024</a>` : ""}
+        <a class="btn ghost" href="#/oraculo-progreso">Volver</a></div>`,
+    };
+  }
+  return {
+    title, back: "#/oraculo-progreso",
+    html: `<div class="stack"><p class="title">${esc(ORACLE.scaleQuestion)}</p>
+      ${items.map((it, i) => `<div class="card stack" style="gap:6px"><p class="small">${i + 1}. ${esc(it)}</p>
+        ${ORACLE.scale.map((s, v) => `<button class="list-item small" style="color:${q.answers[i] === v ? "var(--purple)" : "var(--muted)"};font-weight:${q.answers[i] === v ? 700 : 400}" data-act="test-answer" data-i="${i}" data-v="${v}">${q.answers[i] === v ? "◉" : "○"} ${esc(s)}</button>`).join("")}</div>`).join("")}
+      <button class="btn" style="--c:var(--purple);color:#fff" data-act="test-finish" ${q.answers.includes(null) ? "disabled" : ""}>✓ Ver resultado</button>
+      <p class="tiny muted">Cuestionario orientativo, no es un diagnóstico.</p></div>`,
+  };
+}
+
+function viewOracleAbout() {
+  return {
+    title: "Lo que sabe de ti", back: "#/oraculo",
+    html: `<div class="stack"><textarea id="oracle-about" rows="10" placeholder="${esc(ORACLE.aboutPlaceholder)}">${esc(oracle.about)}</textarea>
+      <p class="tiny muted">Solo lo que tú quieras contar. Se guarda en este dispositivo y se envía a Groq junto a tus mensajes para que Oráculo te entienda mejor.</p>
+      <button class="btn" style="--c:var(--purple);color:#fff" data-act="oracle-about">Guardar</button></div>`,
+  };
+}
+
+function viewOracleNotes() {
+  return {
+    title: "Notas de tus sesiones", back: "#/oraculo",
+    html: `<div class="stack">${oracle.notes.length ? [...oracle.notes].reverse().map((n) => link(`#/oraculo-nota/${n.id}`, `<div class="grow"><p class="title">${new Date(n.date).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
+      <p class="tiny muted">${esc(n.summary.slice(0, 120))}…</p></div>`)).join("") : `<p class="muted">Cuando cierres una sesión, aquí aparecerá su resumen.</p>`}</div>`,
+  };
+}
+
+const noteShareText = (n) => [`Sesión con Oráculo · ${new Date(n.date).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}`, n.summary,
+  n.topics.length ? `Temas: ${n.topics.join(", ")}` : "", n.helped.length ? `Me ha ayudado: ${n.helped.join("; ")}` : "", n.task ? `Tarea: ${n.task}` : ""].filter(Boolean).join("\n");
+
+function viewOracleNote(id) {
+  const n = oracle.notes.find((x) => x.id === id);
+  if (!n) return null;
+  const list = (items, color) => `<ul style="--c:${color}">${items.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>`;
+  return {
+    title: "Resumen de la sesión", back: "#/oraculo-notas",
+    html: `<div class="stack lesson"><p class="tiny muted" style="font-weight:700">${new Date(n.date).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p>
+      <p>${esc(n.summary)}</p>
+      ${n.topics.length ? section("Temas", "🏷️") + list(n.topics, "var(--purple)") : ""}
+      ${n.helped.length ? section("Lo que te ha ayudado", "💜") + list(n.helped, "var(--success)") : ""}
+      ${n.task ? callout("tip", `**Tu tarea:** ${n.task}`) : ""}
+      <button class="btn" style="--c:var(--purple);color:#fff" data-act="oracle-share" data-id="${n.id}">📤 Compartir con mi psicólogo</button>
+      <button class="linkbtn small" style="color:var(--danger)" data-act="oracle-note-delete" data-id="${n.id}">Borrar esta nota</button></div>`,
+  };
+}
+
 /* ---------- Ruta a la autoridad ---------- */
 
 const currentRoute = () => AUTHORITY.routes.find((r) => r.id === state.profile.route) || AUTHORITY.routes[0];
@@ -1956,7 +2247,7 @@ function viewMore() {
     title: "Más", large: true,
     html: `<div class="stack">
       ${section("Tu mente")}
-      <div class="card list" style="padding:4px 16px">${item("#/mente", "🧠", "Entrenamiento mental")}${item("#/sos-mental", "💜", "Momento difícil")}${item("#/reinicio", "🔄", "Reinicio")}</div>
+      <div class="card list" style="padding:4px 16px">${item("#/oraculo", "💬", "Oráculo: hablar con alguien")}${item("#/mente", "🧠", "Entrenamiento mental")}${item("#/sos-mental", "💜", "Momento difícil")}${item("#/reinicio", "🔄", "Reinicio")}</div>
       ${section("Tu entreno")}
       <div class="card list" style="padding:4px 16px">${item("#/plan", "✨", "Tu plan de entreno")}${item("#/glow", "🪞", "Glow up")}${item("#/ia", "🤖", "Entrenador IA")}</div>
       ${section("Tu camino")}
@@ -3117,6 +3408,13 @@ const ROUTES = [
   [/^#\/glow-revision$/, viewGlowCheckin],
   [/^#\/glow-comparar$/, viewGlowCompare],
   [/^#\/productos$/, viewProducts],
+  [/^#\/oraculo$/, viewOracle],
+  [/^#\/oraculo-sobre-ti$/, viewOracleAbout],
+  [/^#\/oraculo-notas$/, viewOracleNotes],
+  [/^#\/oraculo-programas$/, viewOraclePrograms],
+  [/^#\/oraculo-progreso$/, viewOracleProgress],
+  [/^#\/oraculo-test\/(\w+)$/, viewOracleTest],
+  [/^#\/oraculo-nota\/([\w-]+)$/, viewOracleNote],
   [/^#\/piel-pelo$/, viewCareProfile],
   [/^#\/producto\/([\w-]+)$/, viewProduct],
   [/^#\/impulso$/, viewUrge],
@@ -3132,7 +3430,7 @@ const ROUTES = [
 function tabFor(hash) {
   const map = { fase: "#/programa", entreno: "#/entreno", sesion: "#/entreno", test: "#/entreno", modulo: "#/academia", leccion: "#/academia",
     codigo: "#/academia", escenarios: "#/academia", escenario: "#/academia", kim: "#/academia",
-    sucesos: "#/mas", semana: "#/base", autoridad: "#/mas", ruta: "#/mas", mente: "#/mas", practica: "#/mas", reinicio: "#/mas", impulso: "#/mas", plan: "#/entreno", "plan-test": "#/entreno", nutricion: "#/entreno", mallorca: "#/mas", ia: "#/mas", glow: "#/mas", "glow-revision": "#/mas", "glow-comparar": "#/mas", productos: "#/mas", "piel-pelo": "#/mas", producto: "#/mas", "sos-mental": "#/base", dojo: "#/entreno", cinturon: "#/entreno", tecnicas: "#/entreno", tecnica: "#/entreno", clase: "#/entreno" };
+    sucesos: "#/mas", semana: "#/base", autoridad: "#/mas", ruta: "#/mas", mente: "#/mas", practica: "#/mas", reinicio: "#/mas", impulso: "#/mas", plan: "#/entreno", "plan-test": "#/entreno", nutricion: "#/entreno", mallorca: "#/mas", ia: "#/mas", glow: "#/mas", "glow-revision": "#/mas", "glow-comparar": "#/mas", productos: "#/mas", oraculo: "#/mas", "oraculo-sobre-ti": "#/mas", "oraculo-notas": "#/mas", "oraculo-nota": "#/mas", "oraculo-programas": "#/mas", "oraculo-progreso": "#/mas", "oraculo-test": "#/mas", "piel-pelo": "#/mas", producto: "#/mas", "sos-mental": "#/base", dojo: "#/entreno", cinturon: "#/entreno", tecnicas: "#/entreno", tecnica: "#/entreno", clase: "#/entreno" };
   const key = hash.split("/")[1];
   return TABS.find(([h]) => h === hash)?.[0] || map[key] || "#/mas";
 }
@@ -3157,6 +3455,7 @@ function render() {
   if (hash !== lastHash && hash !== "#/plan") planWeekSel = 0;
   if (hash !== lastHash) coach.error = null;
   if (hash !== lastHash && hash !== "#/glow-revision" && glowDraft) { glowDraft.newPhotos.forEach((n) => photoDel(n).catch(() => {})); glowDraft = null; }
+  if (hash !== lastHash && !hash.startsWith("#/oraculo-test/")) questionnaire = null;
   if (hash !== lastHash && hash !== "#/glow-comparar") glowCmp = { before: null, after: null, slider: false, loading: false, error: null };
   if (hash !== lastHash && !hash.startsWith("#/entreno/")) quickFeelFor = null;
   if (hash !== lastHash) productUI = { loading: false, error: null };
@@ -3175,7 +3474,7 @@ function render() {
 
   const scrollY = hash === lastHash ? window.scrollY : 0;
   $("#app").innerHTML = view.html;
-  window.scrollTo(0, scrollY);
+  window.scrollTo(0, hash === "#/oraculo" ? document.body.scrollHeight : scrollY);
   lastHash = hash;
   hydratePhotos();
 }
@@ -3401,6 +3700,38 @@ const ACTIONS = {
     location.hash = "#/productos";
   },
   "routine-review": () => routineReviewAI(),
+  "oracle-accept": () => { oracle.accepted = true; saveOracle(); render(); },
+  "oracle-topic": (d) => oracleSend(ORACLE.topics[Number(d.i)]),
+  "oracle-send": () => oracleSend(document.getElementById("oracle-text").value),
+  "oracle-mic": () => oracleToggleMic(),
+  "oracle-close": () => { oracleUI.askMood = true; render(); },
+  "oracle-mood-after": (d) => { oracleUI.askMood = false; oracleSummarize(d.v === "" ? null : Number(d.v)); },
+  "oracle-mood": (d) => { oracle.sessionMood = Number(d.v); saveOracle(); render(); },
+  "oracle-program": (d) => {
+    const id = d.id || null;
+    if (id !== oracle.program) { oracle.program = id; oracle.step = 0; saveOracle(); }
+    location.hash = "#/oraculo";
+  },
+  "oracle-program-start": () => oracleSend("Empecemos la sesión de hoy del programa."),
+  "test-answer": (d) => { questionnaire.answers[Number(d.i)] = Number(d.v); render(); },
+  "test-finish": () => {
+    const q = questionnaire, t = { id: String(Date.now()), date: Date.now(), kind: q.kind, answers: q.answers, score: q.answers.reduce((a, b) => a + b, 0) };
+    oracle.tests.push(t); saveOracle(); q.result = t;
+    window.scrollTo(0, 0); render();
+  },
+  "oracle-voice": () => {
+    oracleVoice = !oracleVoice;
+    try { localStorage.setItem("justiciero.oraculo.voice", oracleVoice ? "1" : "0"); } catch (e) { /* sin almacenamiento */ }
+    if (!oracleVoice) stopSpeech();
+    render();
+  },
+  "oracle-clear": () => { if (confirm("¿Borrar la conversación? Las notas de tus sesiones se mantienen.")) { oracle.messages = []; oracleUI.crisis = false; saveOracle(); render(); } },
+  "oracle-about": () => { oracle.about = document.getElementById("oracle-about").value.slice(0, 1500); saveOracle(); toast("Guardado"); location.hash = "#/oraculo"; },
+  "oracle-share": async (d) => {
+    const text = noteShareText(oracle.notes.find((n) => n.id === d.id));
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast("Copiado"); } } catch (e) { /* cancelado */ }
+  },
+  "oracle-note-delete": (d) => { if (confirm("¿Borrar esta nota?")) { oracle.notes = oracle.notes.filter((n) => n.id !== d.id); saveOracle(); location.hash = "#/oraculo-notas"; } },
   "session-end": () => { session.running = false; session.stage = "finished"; render(); },
   "dojo-quick": (d) => {
     const b = BELTS[Number(d.id)];
@@ -3530,7 +3861,7 @@ const ACTIONS = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
-  reset: () => { if (confirm("¿Borrar todo tu progreso? No se puede deshacer.")) { photoClear().catch(() => {}); state = defaultState(); save(); location.hash = "#/base"; render(); } },
+  reset: () => { if (confirm("¿Borrar todo tu progreso? No se puede deshacer.")) { photoClear().catch(() => {}); oracle = ORACLE_EMPTY(); saveOracle(); state = defaultState(); save(); location.hash = "#/base"; render(); } },
   "onb-back": () => { onb.page--; renderOnboarding(); },
   "onb-next": () => {
     if (!onbCanContinue()) return;
@@ -3559,6 +3890,7 @@ document.addEventListener("input", (e) => {
     else { const v = parseFloat(String(e.target.value).replace(",", ".")); glowDraft[gk] = Number.isFinite(v) && v > 0 ? v : null; }
     return;
   }
+  if (e.target.id === "oracle-text") { oracleUI.draft = e.target.value; return; }
   const pk = e.target.dataset.product;
   if (pk && productDraft) { productDraft.p[pk] = e.target.value.slice(0, 80); return; }
   if (e.target.dataset.glowSplit !== undefined) {
@@ -3690,3 +4022,11 @@ if ("serviceWorker" in navigator) {
 }
 
 render();
+
+// Enter envía el mensaje a Oráculo (Mayúsculas + Enter hace un salto de línea).
+document.addEventListener("keydown", (e) => {
+  if (e.target.id === "oracle-text" && e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    oracleSend(e.target.value);
+  }
+});

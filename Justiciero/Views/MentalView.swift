@@ -20,6 +20,14 @@ struct MentalView: View {
                 .buttonStyle(PrimaryButtonStyle(color: Color.purple))
 
                 NavigationLink {
+                    OracleView()
+                } label: {
+                    Label("Oráculo: hablar ahora (chat y voz)", systemImage: "bubble.left.and.text.bubble.right.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryButtonStyle(color: Theme.cardHighlight))
+
+                NavigationLink {
                     RebootView()
                 } label: {
                     Label("Reinicio: recuperar el control de un hábito", systemImage: "arrow.counterclockwise.circle.fill")

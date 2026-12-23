@@ -106,6 +106,17 @@ struct AppState: Codable {
     var careProfile: CareProfile?
     var products: [GlowProduct] = []
     var routineReview: RoutineReview?
+    /// Conversación con Oráculo, resúmenes de sesiones y lo que quieres que sepa de ti.
+    var oracleMessages: [OracleMessage] = []
+    var oracleNotes: [OracleNote] = []
+    var oracleAbout = ""
+    /// Programa de Oráculo, sesión del programa, notas del caso, ánimo por sesión y cuestionarios.
+    var oracleProgram: String?
+    var oracleStep = 0
+    var oracleCase = ""
+    var oracleMoods: [OracleMood] = []
+    var oracleTests: [OracleTest] = []
+    var oracleSessionMood: Int?
 
     init() {}
 
@@ -139,6 +150,15 @@ struct AppState: Codable {
         careProfile = try? c.decodeIfPresent(CareProfile.self, forKey: .careProfile)
         products = (try? c.decodeIfPresent([GlowProduct].self, forKey: .products)) ?? []
         routineReview = try? c.decodeIfPresent(RoutineReview.self, forKey: .routineReview)
+        oracleMessages = (try? c.decodeIfPresent([OracleMessage].self, forKey: .oracleMessages)) ?? []
+        oracleNotes = (try? c.decodeIfPresent([OracleNote].self, forKey: .oracleNotes)) ?? []
+        oracleAbout = (try? c.decodeIfPresent(String.self, forKey: .oracleAbout)) ?? ""
+        oracleProgram = try? c.decodeIfPresent(String.self, forKey: .oracleProgram)
+        oracleStep = (try? c.decodeIfPresent(Int.self, forKey: .oracleStep)) ?? 0
+        oracleCase = (try? c.decodeIfPresent(String.self, forKey: .oracleCase)) ?? ""
+        oracleMoods = (try? c.decodeIfPresent([OracleMood].self, forKey: .oracleMoods)) ?? []
+        oracleTests = (try? c.decodeIfPresent([OracleTest].self, forKey: .oracleTests)) ?? []
+        oracleSessionMood = try? c.decodeIfPresent(Int.self, forKey: .oracleSessionMood)
     }
 }
 
@@ -755,5 +775,41 @@ final class ProgressStore: ObservableObject {
 
     func deleteJournal(at offsets: IndexSet) {
         state.journal.remove(atOffsets: offsets)
+    }
+}
+
+// MARK: - Oráculo
+
+extension ProgressStore {
+    var oracleProgram: OracleProgram? {
+        state.oracleProgram.flatMap { id in Oracle.programs.first { $0.id == id } }
+    }
+
+    var oracleContext: OracleContext {
+        OracleContext(about: state.oracleAbout, caseNotes: state.oracleCase, notes: state.oracleNotes, program: oracleProgram,
+                      step: state.oracleStep, moodNow: state.oracleSessionMood, tests: state.oracleTests)
+    }
+
+    func chooseOracleProgram(_ id: String?) {
+        guard id != state.oracleProgram else { return }
+        state.oracleProgram = id
+        state.oracleStep = 0
+    }
+
+    /// Guarda el cierre de una sesión: resumen, ánimo, notas del caso y avance del programa.
+    func closeOracleSession(_ summary: OracleCoach.Summary, moodAfter: Int?) {
+        state.oracleNotes.append(summary.note)
+        state.oracleCase = summary.caseNotes
+        if let before = state.oracleSessionMood { state.oracleMoods.append(OracleMood(before: before, after: moodAfter)) }
+        if summary.completed, let program = oracleProgram, state.oracleStep < program.steps.count { state.oracleStep += 1 }
+        state.oracleMessages = []
+        state.oracleSessionMood = nil
+        markActive()
+    }
+
+    /// Toca hacer los cuestionarios: nunca hechos o hace más de 28 días.
+    var oracleTestsDue: Bool {
+        guard let last = state.oracleTests.map(\.date).max() else { return true }
+        return Date.now.timeIntervalSince(last) > 28 * 86_400
     }
 }

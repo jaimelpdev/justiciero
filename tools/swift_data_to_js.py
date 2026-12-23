@@ -16,7 +16,7 @@ OUT = ROOT / "web" / "data.js"
 
 # Tipos con argumentos etiquetados -> objetos JS.
 OBJECT_TYPES = {"Phase", "Exercise", "Workout", "WorkoutBlock", "SkillModule", "Lesson",
-                "Scenario", "ScenarioOption", "CodeRule", "GearItem", "Technique", "Belt", "DojoRound", "HabitItem", "WeekTemplate", "AuthorityRoute", "RouteLink", "MentalPractice", "PlanMove", "Motion", "GlowPose", "GlowQuestion", "GlowPillar", "GlowLever", "GlowProductKind"}
+                "Scenario", "ScenarioOption", "CodeRule", "GearItem", "Technique", "Belt", "DojoRound", "HabitItem", "WeekTemplate", "AuthorityRoute", "RouteLink", "MentalPractice", "PlanMove", "Motion", "GlowPose", "GlowQuestion", "GlowPillar", "GlowLever", "GlowProductKind", "OracleProgram"}
 
 
 def convert_literals(src: str) -> str:
@@ -132,6 +132,7 @@ def main():
     plan = (DATA / "PlanData.swift").read_text()
     motions = (DATA / "MotionData.swift").read_text()
     glow = (DATA / "GlowData.swift").read_text()
+    oracle = (DATA / "OracleData.swift").read_text()
 
     tips_body = body_of(program, "enum DailyTips")
     tips = re.search(r"static let all: \[String\] = (\[.*?\])\n", tips_body, re.S).group(1)
@@ -166,6 +167,9 @@ def main():
         + " nutritionIntro, nutritionWarning, plate, sampleDay, nutritionTips, ex: { mobility, briskWalk, easyRun, warmJog, strides } };\n})();",
         "const EXERCISES = (() => {" + exercises + "\n  return library;\n})();",
         f"const MOTIONS = {module(motions, 'enum MotionData')};",
+        "const ORACLE = (() => {" + convert_literals(extract_statics(body_of(oracle, "enum Oracle")))
+        + "\n  return { intro, disclaimer, privacy, aboutPlaceholder, topics, crisisPatterns, crisisTitle, crisisText, system: systemLines.join(String.fromCharCode(10)), summaryPrompt,"
+        + " sessionLines, programs, questionnaireIntro, scale, scaleQuestion, phq9, phqBands, phqCuts, gad7, gadBands, gadCuts, questionnaireHigh };\n})();",
         "const GLOW = (() => {" + convert_literals(extract_statics(body_of(glow, "enum Glow")))
         + "\n  return { intro, honesty, privacy, healthy, interval, poses, photoTips, pillars, questions, levers, review, weeklyCare, daily,"
         + " productsIntro, productsWarning, skinTypes, skinConcerns, hairTypes, hairConcerns, slots, slotTitles, productKinds, essentials };\n})();",

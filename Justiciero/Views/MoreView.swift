@@ -8,6 +8,9 @@ struct MoreView: View {
         NavigationStack {
             List {
                 Section("Tu mente") {
+                    NavigationLink { OracleView() } label: {
+                        Label("Oráculo: hablar con alguien", systemImage: "bubble.left.and.text.bubble.right.fill")
+                    }
                     NavigationLink { MentalView() } label: {
                         Label("Entrenamiento mental", systemImage: "brain.head.profile")
                     }
